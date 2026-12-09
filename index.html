@@ -213,7 +213,7 @@ button:active{transform:translateY(2px);box-shadow:none}
   </g>
 </defs></svg>
 
-<div id="toast" class="toast" role="status" hidden>No sound? This browser is not letting the page talk. Open the page in Safari on the iPad, or in Chrome or Safari on a computer, and check the volume and the silent switch.</div>
+<div id="toast" class="toast" role="status" hidden>No sound? Turn the volume up, and make sure the iPad is not on mute (swipe down from the top right corner and check the bell). Then tap Read to me again.</div>
 <div id="syncdlg" class="party" hidden><div class="pbox syncbox"><h2>Sync between iPads</h2><div id="syncbody"></div><button id="syncclose">Close</button></div></div>
 <div id="party" class="party" hidden><div class="pbox"><div id="pbadge"></div><h2 id="ptitle"></h2><p id="ptext"></p><button class="go" id="pclose">Hooray!</button></div></div>
 <main>
@@ -320,17 +320,28 @@ window.claude?.hot?.snapshot?.(()=>S);
 
 /* ---------- speech ---------- */
 const syn=window.speechSynthesis;let voice=null;
-const pick=()=>{const v=syn?syn.getVoices():[];voice=v.find(x=>/en[-_]US/i.test(x.lang)&&/Samantha|Ava|Allison|Google US|Aria|Jenny/i.test(x.name))||v.find(x=>/en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null};
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* debug: add ?debug to the address to see what the speech engine does */
+const DBG=/[?&]debug/.test(location.search);let dbgEl=null;
+const dlog=m=>{if(!DBG)return;if(!dbgEl){dbgEl=document.createElement('pre');dbgEl.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;max-width:94vw;max-height:40vh;overflow:auto;background:#000c;color:#0f0;font:12px monospace;padding:8px;border-radius:8px;margin:0;white-space:pre-wrap';document.body.appendChild(dbgEl)}dbgEl.textContent+=new Date().toLocaleTimeString()+' '+m+'\n';dbgEl.scrollTop=1e9};
+/* on iPad the default voice is the safest: a named voice may be listed but not downloaded, and then it is silent */
+const pick=()=>{const v=syn?syn.getVoices():[];voice=IOS?null:(v.find(x=>/en[-_]US/i.test(x.lang)&&/Samantha|Allison|Google US|Aria|Jenny/i.test(x.name))||v.find(x=>/en[-_]US/i.test(x.lang))||null);dlog(`voices ${v.length}, using ${voice?voice.name:'default en-US'}`)};
 if(syn){pick();syn.onvoiceschanged=pick}
+dlog(`ios ${IOS}, speech ${!!syn}, standalone ${!!navigator.standalone}`);
+/* iPad only lets a page talk after a tap: say a silent word on the first tap to wake the speech engine */
+let primed=false;const prime=()=>{if(primed||!syn)return;primed=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='en-US';syn.speak(u);dlog('primed')}catch(e){}};
+document.addEventListener('touchend',prime,{capture:true});document.addEventListener('click',prime,{capture:true});
 let wd=0;
-function noSound(){const t=$('#toast');t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,6000)}
+function noSound(){const t=$('#toast');t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,8000)}
 function say(text,onword,onend){
-  if(!syn){noSound();return}
-  const go=()=>{try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=S.rate;u.pitch=1.05;let started=false;
-    u.onstart=()=>{started=true;$('#toast').hidden=true};
-    if(onword)u.onboundary=e=>onword(e.charIndex);u.onend=u.onerror=()=>onend&&onend();
-    syn.speak(u);syn.resume();clearTimeout(wd);wd=setTimeout(()=>{if(!started){syn.cancel();noSound();onend&&onend()}},2500)}catch(e){noSound()}};
-  if(syn.speaking||syn.pending){syn.cancel();setTimeout(go,120)}else go();
+  if(!syn){noSound();dlog('no speechSynthesis');return}
+  try{if(syn.speaking||syn.pending)syn.cancel();
+    const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=S.rate;u.pitch=1.05;u.volume=1;let started=false;
+    u.onstart=()=>{started=true;clearTimeout(wd);$('#toast').hidden=true;dlog('start: '+text.slice(0,30))};
+    if(onword)u.onboundary=e=>onword(e.charIndex);
+    u.onend=()=>{dlog('end');onend&&onend()};u.onerror=e=>{dlog('error: '+e.error);onend&&onend()};
+    syn.speak(u);if(syn.paused)syn.resume();dlog('speak called');
+    clearTimeout(wd);wd=setTimeout(()=>{if(!started){noSound();dlog('no start after 6s')}},6000)}catch(e){noSound();dlog('exception '+e.message)}
 }
 const wordsHTML=t=>{let o='',m,re=/\S+|\s+/g;while(m=re.exec(t))o+=/\s/.test(m[0])?m[0]:`<span class="w" data-s="${m.index}" data-l="${m[0].length}">${esc(m[0])}</span>`;return o};
 function readOut(el,text){const sp=[...el.querySelectorAll('.w')];say(text,i=>sp.forEach(s=>s.classList.toggle('on',+s.dataset.s<=i&&i<+s.dataset.s+ +s.dataset.l)),()=>sp.forEach(s=>s.classList.remove('on')))}
