@@ -328,19 +328,23 @@ const dlog=m=>{if(!DBG)return;if(!dbgEl){dbgEl=document.createElement('pre');dbg
 const pick=()=>{const v=syn?syn.getVoices():[];voice=IOS?null:(v.find(x=>/en[-_]US/i.test(x.lang)&&/Samantha|Allison|Google US|Aria|Jenny/i.test(x.name))||v.find(x=>/en[-_]US/i.test(x.lang))||null);dlog(`voices ${v.length}, using ${voice?voice.name:'default en-US'}`)};
 if(syn){pick();syn.onvoiceschanged=pick}
 dlog(`ios ${IOS}, speech ${!!syn}, standalone ${!!navigator.standalone}`);
-/* iPad only lets a page talk after a tap: say a silent word on the first tap to wake the speech engine */
-let primed=false;const prime=()=>{if(primed||!syn)return;primed=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='en-US';syn.speak(u);dlog('primed')}catch(e){}};
+/* iPad: treat our sound as media so it plays even when the iPad is on mute, and wake audio on the first tap */
+let primed=false;const SIL='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAGAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
+const prime=()=>{if(primed)return;primed=true;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{const a=new Audio(SIL);a.play().then(()=>dlog('audio unlocked'),e=>dlog('audio blocked '+e.name))}catch(e){}
+  dlog('audioSession '+(navigator.audioSession?navigator.audioSession.type:'n/a'))};
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 document.addEventListener('touchend',prime,{capture:true});document.addEventListener('click',prime,{capture:true});
 let wd=0;
 function noSound(){const t=$('#toast');t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,8000)}
 function say(text,onword,onend){
   if(!syn){noSound();dlog('no speechSynthesis');return}
-  try{if(syn.speaking||syn.pending)syn.cancel();
+  try{syn.cancel();
     const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=S.rate;u.pitch=1.05;u.volume=1;let started=false;
     u.onstart=()=>{started=true;clearTimeout(wd);$('#toast').hidden=true;dlog('start: '+text.slice(0,30))};
     if(onword)u.onboundary=e=>onword(e.charIndex);
     u.onend=()=>{dlog('end');onend&&onend()};u.onerror=e=>{dlog('error: '+e.error);onend&&onend()};
-    syn.speak(u);if(syn.paused)syn.resume();dlog('speak called');
+    syn.speak(u);if(syn.paused)syn.resume();dlog('speak called');setTimeout(()=>dlog(`after 1s: speaking ${syn.speaking}, pending ${syn.pending}, paused ${syn.paused}`),1000);
     clearTimeout(wd);wd=setTimeout(()=>{if(!started){noSound();dlog('no start after 6s')}},6000)}catch(e){noSound();dlog('exception '+e.message)}
 }
 const wordsHTML=t=>{let o='',m,re=/\S+|\s+/g;while(m=re.exec(t))o+=/\s/.test(m[0])?m[0]:`<span class="w" data-s="${m.index}" data-l="${m[0].length}">${esc(m[0])}</span>`;return o};
