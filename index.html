@@ -144,7 +144,7 @@ button:active{transform:translateY(2px);box-shadow:none}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(92vw,560px);background:#1f1c2b;color:#fff;border-radius:16px;padding:12px 16px;font-size:16px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 @media(max-width:1140px){.brand span{display:none}}
 @media(max-width:860px){.hero,.lab{grid-template-columns:minmax(0,1fr)}.doors{grid-template-columns:minmax(0,1fr)}.door{min-height:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center}.door svg{margin:0}}
-@media(max-width:600px){.bdg small{display:none}.bdg strong{font-size:14px}.shelf{gap:6px}.brand{font-size:19px}.brand svg{width:36px;height:36px}.nav{gap:2px}.nav a{padding:6px 9px;font-size:15px;min-height:40px}.voice button{min-height:36px}.qt{font-size:19px}}
+@media(max-width:600px){.bdg small{display:none}.bdg strong{font-size:14px}.shelf{gap:6px}.brand{font-size:19px}.brand svg{width:36px;height:36px}.nav{gap:2px;order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;justify-content:space-between}.nav a{padding:6px 9px;font-size:15px;min-height:40px;white-space:nowrap}.qhead{flex-wrap:wrap}.qhead .score{font-size:16px}.voice button{min-height:36px}.qt{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -210,7 +210,7 @@ button:active{transform:translateY(2px);box-shadow:none}
     <div class="doors">
       <a class="door d1" href="#shape-lab"><svg viewBox="0 0 110 84"><g transform="translate(10 4)"><path d="M30 10L54 22L30 34L6 22Z" fill="#8fd0ff"/><path d="M6 22L30 34V62L6 50Z" fill="#3fa9f5"/><path d="M54 22L30 34V62L54 50Z" fill="#1f7fc4"/><path d="M62 40L86 52L62 64L38 52Z" fill="#ffc21a" opacity=".9"/></g></svg><div><h3>Shape Lab</h3><p>Mirror, fold, turn, stack and cut. Watch shapes move.</p></div></a>
       <a class="door d2" href="#word-detective"><svg viewBox="0 0 110 84"><circle cx="44" cy="38" r="26" fill="none" stroke="#ff3d7f" stroke-width="9"/><path d="M62 56L92 78" stroke="#ff3d7f" stroke-width="11" stroke-linecap="round"/><text x="44" y="46" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="22" fill="#1f1c2b">not</text></svg><div><h3>Word Detective</h3><p>Learn the clue words: between, fewer, twice, not, only.</p></div></a>
-      <a class="door d3" href="#practice"><svg viewBox="0 0 110 84"><rect x="8" y="10" width="94" height="64" rx="12" fill="#fff"/><g font-family="Fredoka" font-weight="700" font-size="18"><circle cx="28" cy="42" r="13" fill="#1fae5b"/><text x="28" y="48" text-anchor="middle" fill="#fff">A</text><circle cx="58" cy="42" r="13" fill="#e8e3da"/><text x="58" y="48" text-anchor="middle" fill="#1f1c2b">B</text><circle cx="88" cy="42" r="13" fill="#e8e3da"/><text x="88" y="48" text-anchor="middle" fill="#1f1c2b">C</text></g></svg><div><h3>Practice</h3><p>15 new contest-style questions with 3, 4 and 5 points.</p></div></a>
+      <a class="door d3" href="#practice"><svg viewBox="0 0 110 84"><rect x="8" y="10" width="94" height="64" rx="12" fill="#fff"/><g font-family="Fredoka" font-weight="700" font-size="18"><circle cx="28" cy="42" r="13" fill="#1fae5b"/><text x="28" y="48" text-anchor="middle" fill="#fff">A</text><circle cx="58" cy="42" r="13" fill="#e8e3da"/><text x="58" y="48" text-anchor="middle" fill="#1f1c2b">B</text><circle cx="88" cy="42" r="13" fill="#e8e3da"/><text x="88" y="48" text-anchor="middle" fill="#1f1c2b">C</text></g></svg><div><h3>Practice</h3><p>A 15-question set, plus an endless mix of 29 question kinds.</p></div></a>
     </div>
     <h2 style="margin-top:32px">How Ray is doing</h2>
     <p class="note" id="pnote">First-try answers in Practice, from the question set and the endless mix. Each bar is one kind of question.</p>
@@ -256,6 +256,7 @@ button:active{transform:translateY(2px);box-shadow:none}
   <div class="qhead"><h2>Practice</h2><span class="score" id="score">0 / 60 points</span></div>
   <p class="note">Question set: 15 fixed questions, points on the first try. Endless mix: a new question every time. Tap any word to hear it.</p>
   <div class="chips"><button id="mset">Question set</button><button id="mmix">Endless mix</button></div>
+  <div class="chips" id="mcats" hidden></div>
   <div class="qnums" id="qnums"></div>
   <div class="lab">
     <div class="panel q" id="pq"></div>
@@ -307,7 +308,7 @@ function shape(k,x,y,r,col){
   if(k==='s')return `<rect x="${x-r*.9}" y="${y-r*.9}" width="${r*1.8}" height="${r*1.8}" rx="3" fill="${c}"/>`;
   if(k==='t')return `<path d="M${x} ${y-r}L${x+r} ${y+r*.75}L${x-r} ${y+r*.75}Z" fill="${c}"/>`;
   if(k==='st'){let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;p+=(i?'L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}return `<path d="${p}Z" fill="${c}"/>`}
-  if(k==='m')return `<path d="M${x+r*.3} ${y-r}A${r} ${r} 0 1 0 ${x+r*.3} ${y+r}A${r*.75} ${r*.75} 0 1 1 ${x+r*.3} ${y-r}Z" fill="${c}"/>`;
+  if(k==='m')return `<path d="M${x} ${y-r}A${r} ${r} 0 1 0 ${x} ${y+r}A${r*.62} ${r} 0 1 1 ${x} ${y-r}Z" fill="${c}"/>`;
   return '';
 }
 /* rows: array of rows; token "c:red", "L:A:blue" (letter), "_" (empty slot), prefix "x:" crosses it out */
@@ -590,7 +591,7 @@ const GEN=[
  ()=>{const s=ri(6,12),g=ri(2,5),t=ri(1,4),[a]=names(1),it=pk(['stickers','marbles','shells','crayons','cookies']);return{pts:3,cat:'Word problems',text:`${a} has ${s} ${it}. ${a} gives away ${g}. Then ${a} gets ${t} more. How many ${it} does ${a} have now?`,...numSet(s-g+t,[s+g+t,s-g-t,s-g,s+t]),why:`${s} take away ${g} is ${s-g}. ${s-g} and ${t} more is ${s-g+t}.`,tip:'Gives away means take away. Gets more means add. One step at a time.'}},
  ()=>{const a=ri(1,4),b=ri(1,4);return{pts:4,cat:'Counting',text:`A square pizza gets ${a} cut${a>1?'s':''} one way and ${b} cut${b>1?'s':''} the other way. How many pieces are there?`,fig:pizza(a,b),...numSet((a+1)*(b+1),[a*b,a+b,a+b+1,(a+1)*b]),why:`${a} cut${a>1?'s':''} make ${a+1} strips. ${b} cut${b>1?'s':''} make ${b+1} strips. ${b+1} rows of ${a+1} is ${(a+1)*(b+1)}.`,tip:'Cuts plus one gives the strips. Then count rows of pieces.'}},
  ()=>{const R=Math.random()<.5?2:3,C=3,h=[];for(let y=0;y<R;y++){h.push([]);for(let x=0;x<C;x++){const up=y?h[y-1][x]:3,lf=x?h[y][x-1]:3;h[y].push(ri(1,Math.min(up,lf)))}}const t=count(h);return{pts:4,cat:'Shapes and space',text:'How many cubes are in this stack? Nothing is missing underneath.',fig:iso(h,{w:30}),...numSet(t,[t-2,t-1,t+1,R*C]),why:`Count each tower and add: ${h.map(r=>r.join(' + ')).join(' + ')} = ${t}.`,tip:'Count towers, not faces. A tall tower has cubes hiding under the top one.'}},
- ()=>{const w=pk(['CAT 5','RED 7','BIG 4','FUN 2','DOG 3','KEY 9','SUN 6']),F='font:700 24px Fredoka,sans-serif;display:inline-block;';const per=`<span style="${F}">${w.split('').map(c=>`<span style="display:inline-block;transform:scaleX(-1)">${c===' '?'&nbsp;':c}</span>`).join('')}</span>`;
+ ()=>{const w=pk(['CAT 5','RED 7','BIG 4','FUN 2','DOG 3','KEY 9','SUN 6']),F='font:700 24px Fredoka,sans-serif;display:inline-block;white-space:nowrap;';const per=`<span style="${F}">${w.split('').map(c=>`<span style="display:inline-block;transform:scaleX(-1)">${c===' '?'&nbsp;':c}</span>`).join('')}</span>`;
   const o=shuf([[`<span style="${F}transform:scaleX(-1)">${w}</span>`,1],[`<span style="${F}">${w}</span>`,0],[`<span style="${F}">${w.split('').reverse().join('')}</span>`,0],[`<span style="${F}transform:scaleY(-1)">${w}</span>`,0],[per,0]]);
   return{pts:3,cat:'Shapes and space',text:`A card says ${w}. You hold it up to a mirror. What do you see?`,opts:o.map(x=>x[0]),ans:o.findIndex(x=>x[1]),why:'A mirror flips the whole card. The last sign comes first, and every letter faces the other way.',tip:'In a mirror, left and right swap. The first letter becomes the last, and it is backwards.'}},
  ()=>{let cells,keys;do{const pos=shuf([...Array(9).keys()]).slice(0,5);cells=pos.map((p,i)=>[p%3,Math.floor(p/3),i<2?'orange':'blue']);keys=[0,1,2,3].map(k=>rot(cells,k)).concat([flip(cells)]).map(c=>c.map(a=>a.join()).sort().join('|'))}while(new Set(keys).size<5);
@@ -619,8 +620,87 @@ const GEN=[
  ()=>{const [A,B]=names(2),x=ri(2,7),half=Math.random()<.4&&x%2===0,y=half?x/2:2*x,it=pk(['marbles','books','shells','cards']);
   return{pts:4,cat:'Word problems',text:half?`${A} has ${x} ${it}. ${B} has half as many as ${A}. How many ${it} do they have together?`:`${A} has ${x} ${it}. ${B} has twice as many as ${A}. How many ${it} do they have together?`,...numSet(x+y,[y,x+2,2*x+2,x*3+1]),why:`${half?'Half':'Twice'} of ${x} is ${y}. ${x} and ${y} together make ${x+y}.`,tip:'Twice means two times as many. Half means split into two equal parts.'}}
 ];
+/* ---------- more question types ---------- */
+const KN={c:'circle',s:'square',t:'triangle',st:'star',m:'moon'},CN={red:'red',blue:'blue',green:'green',gold:'yellow',purple:'purple',pink:'pink'};
+const tname=t=>{const[k,c]=t.split(':');return CN[c]+' '+KN[k]};
+const one=(t,r=18)=>grid([[t]],{r,g:6});
+const PL={c:'circles',s:'squares',t:'triangles',st:'stars',m:'moons'};
+function liftOrders(C){const ov=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;const res=[];
+  (function go(g){if(g.length===C.length){res.push(g.map(i=>C[i].n).join(', '));return}C.forEach((k,i)=>{if(g.includes(i))return;if(C.some((o,j)=>j>i&&!g.includes(j)&&ov(o,k)))return;go([...g,i])})})([]);return res}
+const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms([...a.slice(0,i),...a.slice(i+1)]).map(p=>[x,...p]));
+const holeKey=(h,mode)=>{const out=[];h.forEach(({c,r,k})=>{const x=c*U+25,y=r*U+25;out.push([x,y,k]);if(mode==='mirror')out.push([200-x,y,k]);if(mode==='copy')out.push([x+100,y,k]);if(mode==='flipV')out.push([200-x,150-y,k]);if(mode==='swap')out.push([200-x,y,k==='c'?'s':'c'])});return out.map(a=>a.join()).sort().join('|')};
+function saw(L,Rt,leftHeavy,x0,y0){const y1=leftHeavy?48:24,y2=leftHeavy?24:48;
+  return `<g transform="translate(${x0} ${y0})"><path d="M75 49L61 82H89Z" fill="#a7a39b"/><line x1="12" y1="${y1+12}" x2="138" y2="${y2+12}" stroke="#1f1c2b" stroke-width="5" stroke-linecap="round"/>${shape(L.split(':')[0],28,y1-2,12,L.split(':')[1])}${shape(Rt.split(':')[0],122,y2-2,12,Rt.split(':')[1])}</g>`}
+const SHAPES5=['c:red','s:blue','t:green','st:gold','m:purple'];
+const GEN2=[
+ /* filter: no X and no Y */
+ ()=>{const kinds=shuf(['c','s','t','st','m']),bad=kinds.slice(0,2),ok=kinds.slice(2),cols=Object.keys(CN),tk=k=>k+':'+pk(cols);
+  const right=[0,1,2].map(()=>tk(pk(ok)));const wrong=[...Array(4)].map(()=>shuf([tk(pk(bad)),tk(pk(ok)),tk(Math.random()<.5?pk(bad):pk(ok))]));const o=shuf([[right,1],...wrong.map(w=>[w,0])]);
+  return{pts:3,cat:'Logic',text:`Which box has no ${PL[bad[0]]} and no ${PL[bad[1]]}?`,opts:o.map(x=>box(x[0])),ans:o.findIndex(x=>x[1]),why:`Look for ${PL[bad[0]]} and ${PL[bad[1]]} in every box. Only one box has none of them.`,tip:'Check one rule at a time. Cross out every box that breaks a rule.'}},
+ /* balance ordering */
+ ()=>{const ord=shuf(SHAPES5),pairs=shuf([0,1,2,3]).map(i=>[ord[i],ord[i+1]]),heavy=Math.random()<.6;let fig='';
+  pairs.forEach(([h,l],j)=>{const left=Math.random()<.5;fig+=saw(left?h:l,left?l:h,left,(j%2)*165,Math.floor(j/2)*95)});
+  const o=shuf(SHAPES5),ans=heavy?ord[0]:ord[4];
+  return{pts:4,cat:'Logic',text:`On each scale, the heavier toy goes down. Which toy is the ${heavy?'heaviest':'lightest'}?`,fig:`<svg viewBox="0 0 320 185" width="320">${fig}</svg>`,opts:o.map(t=>one(t)),ans:o.indexOf(ans),why:`From heaviest to lightest: ${ord.map(tname).join(', ')}. So the ${tname(ans)} is the ${heavy?'heaviest':'lightest'}.`,tip:'The lower side is heavier. Find the toy that always goes down, or the one that always goes up.'}},
+ /* position logic in a row */
+ ()=>{for(;;){const P=names(5),arr=shuf(P),all=perms(P),pos=n=>arr.indexOf(n);
+   const kinds=[()=>{const i=ri(0,3);return[`${arr[i]} is directly to the left of ${arr[i+1]}.`,p=>p.indexOf(arr[i])+1===p.indexOf(arr[i+1])]},
+    ()=>{const n=pk([arr[0],arr[4]]),e=pos(n)?'right':'left';return[`${n} is at the ${e} end.`,p=>p.indexOf(n)===(e==='left'?0:4)]},
+    ()=>{const [a,b]=shuf(P).slice(0,2),[l,r]=pos(a)<pos(b)?[a,b]:[b,a];return[`${l} is somewhere to the left of ${r}.`,p=>p.indexOf(l)<p.indexOf(r)]},
+    ()=>{const i=ri(0,3);const[a,b]=shuf([arr[i],arr[i+1]]);return[`${a} stands next to ${b}.`,p=>Math.abs(p.indexOf(a)-p.indexOf(b))===1]}];
+   const cl=[];let left=all;while(left.length>1&&cl.length<5){const c=pk(kinds)();if(cl.some(x=>x[0]===c[0]))continue;const nl=left.filter(c[1]);if(nl.length===left.length)continue;cl.push(c);left=nl}
+   if(left.length!==1||cl.length<3)continue;
+   const q=pk([['in the middle',2],['at the right end',4],['at the left end',0],['second from the left',1]]);if(cl.some(c=>c[0].includes(arr[q[1]]+' is at the')))continue;
+   const o=shuf(P);return{pts:5,cat:'Logic',text:`Five friends stand in a row. ${cl.map(c=>c[0]).join(' ')} Who is ${q[0]}?`,opts:o,ans:o.indexOf(arr[q[1]]),why:`From left to right the friends are ${arr.join(', ')}. So ${arr[q[1]]} is ${q[0]}.`,tip:'Draw five boxes. Put in the surest clue first, like who is at an end.'}}},
+ /* working backwards */
+ ()=>{const a=ri(3,7),b=ri(1,a-1),c=ri(3,8),x=c+a-b,bird=pk(['birds','frogs','ducks']),pl={birds:'on a tree',frogs:'on a log',ducks:'in a pond'}[bird];
+  return{pts:5,cat:'Word problems',text:`Some ${bird} are ${pl}. ${a} ${bird} go away. Then ${b} come back. Now there are ${c} ${bird} ${pl}. How many ${bird} were there at first?`,...numSet(x,[c+a+b,c-a+b,c+a,c+b,c]),why:`Go backwards. Now there are ${c}. Before ${b} came back there were ${c-b}. Before ${a} went away there were ${c-b} + ${a} = ${x}.`,tip:'Work backwards from the end. Undo each step: if they came back, take away; if they went away, add.'}},
+ /* hidden beads */
+ ()=>{const N=ri(16,20),k=ri(4,7),p=ri(2,N-k-2),first=Math.random()<.5?'b':'w',col=i=>(i%2===0)===(first==='b')?'b':'w',ask=pk(['white','black']);
+  let s='';for(let i=0;i<N;i++){const x=14+i*22;s+=col(i)==='b'?`<circle cx="${x}" cy="22" r="8" fill="#1f1c2b"/>`:`<circle cx="${x}" cy="22" r="8" fill="#fff" stroke="#1f1c2b" stroke-width="2.5"/>`}
+  s=`<line x1="4" y1="22" x2="${N*22+6}" y2="22" stroke="#1f1c2b" stroke-width="2"/>`+s+`<rect x="${14+p*22-11}" y="6" width="${k*22}" height="32" rx="5" fill="#3fa9f5" stroke="#1f6fa8" stroke-width="2"/>`;
+  let h=0;for(let i=p;i<p+k;i++)if(col(i)===(ask==='white'?'w':'b'))h++;
+  return{pts:4,cat:'Patterns and codes',text:`The beads on a string go black, white, black, white. The blue block hides ${k} beads. How many ${ask} beads are hidden?`,fig:`<svg viewBox="0 0 ${N*22+10} 44" width="${N*22+10}">${s}</svg>`,...numSet(h,[k,k-h,h+1,Math.ceil(k/2)]),why:`The beads take turns. Of the ${k} hidden beads, ${h} are ${ask} and ${k-h} are ${ask==='white'?'black':'white'}. Look at the bead just before the block to see how they start.`,tip:'Look at the bead right before the block. Then say the colors as you count: black, white, black...'}},
+ /* fruit exchange */
+ ()=>{const a=ri(2,3),b=ri(2,3),n=ri(1,2),ans=a*b*n;
+  return{pts:5,cat:'Patterns and codes',text:`At the fruit stand you can swap fruit. 1 pear is worth ${a} apples. 1 melon is worth ${b} pears. How many apples is ${n} melon${n>1?'s':''} worth?`,...numSet(ans,[a+b,a*b*n+a,b*n,a*n,a*b+n]),why:`1 melon is ${b} pears. Each pear is ${a} apples, so 1 melon is ${rep(a,b).join(' + ')} = ${a*b} apples.${n>1?` 2 melons are ${a*b} + ${a*b} = ${ans}.`:''}`,tip:'Swap one step at a time: melons into pears, then pears into apples.'}},
+ /* arrow maze */
+ ()=>{const cols=Object.keys(CN),pool=shuf(Object.keys(KN).flatMap(k=>cols.map(c=>k+':'+c))).slice(0,16),G=[0,1,2,3].map(y=>pool.slice(y*4,y*4+4));
+  const D={'→':[1,0],'←':[-1,0],'↑':[0,-1],'↓':[0,1]};let x,y,path;
+  for(;;){x=ri(0,3);y=ri(0,3);path=[];let cx=x,cy=y;const n=ri(4,6);for(let i=0;i<n;i++){const ok=Object.keys(D).filter(a=>{const[dx,dy]=D[a];return cx+dx>=0&&cx+dx<4&&cy+dy>=0&&cy+dy<4&&!(path.length&&D[path[path.length-1]][0]===-dx&&D[path[path.length-1]][1]===-dy)});const a=pk(ok);path.push(a);cx+=D[a][0];cy+=D[a][1]}
+    if(cx!==x||cy!==y){var ex=cx,ey=cy;break}}
+  const walk=ps=>{let cx=x,cy=y;ps.forEach(a=>{cx=Math.min(3,Math.max(0,cx+D[a][0]));cy=Math.min(3,Math.max(0,cy+D[a][1]))});return G[cy][cx]};
+  const ans=G[ey][ex],wr=[walk(path.slice(0,-1)),walk(path.map(a=>({'→':'←','←':'→','↑':'↓','↓':'↑'}[a]))),walk([...path,path[path.length-1]]),...pool];
+  const t=txtSet(ans,wr);
+  return{pts:4,cat:'Position and time',text:`Start on the shape with the orange ring. Follow the arrows: ${path.join(' ')}. Where do you stop?`,fig:grid(G,{hi:[y+','+x],r:15,g:10})+`<p class="sym" style="font:700 30px Fredoka,sans-serif;margin:8px 0 0;letter-spacing:.2em">${path.join(' ')}</p>`,opts:t.opts.map(z=>one(z)),ans:t.ans,why:`Move one square for each arrow. You stop on the ${tname(ans)}.`,tip:'Put your finger on the start. Move it one square for each arrow, and say the arrow out loud.'}},
+ /* mirror puzzle piece */
+ ()=>{const C=['#ff8a1f','#3fa9f5','#ffe07a'];for(;;){const g=[0,1,2,3].map(()=>[0,1].map(()=>pk([0,1,2])));const full=g.map(r=>[...r,r[1],r[0]]);const top=Math.random()<.5,r0=top?0:2;
+   const piece=[full[r0].slice(2),full[r0+1].slice(2)],key=p=>p.flat().join('');
+   const cands=[[piece,1],[[full[r0].slice(0,2),full[r0+1].slice(0,2)],0],[[piece[1],piece[0]],0],[[[...piece[1]].reverse(),[...piece[0]].reverse()],0],[piece.map(r=>r.map(v=>v===0?1:v===1?0:v)),0],[piece.map(r=>r.map(v=>(v+1)%3)),0]];
+   const seen=new Set([key(piece)]),opts=[cands[0]];for(const c of cands.slice(1)){if(opts.length<5&&!seen.has(key(c[0]))){seen.add(key(c[0]));opts.push(c)}}if(opts.length<5)continue;
+   const cell=(v,x,y,u)=>`<rect x="${x*u}" y="${y*u}" width="${u}" height="${u}" fill="${C[v]}" stroke="#1f1c2b" stroke-width="1.5"/>`;
+   let f='';full.forEach((row,yy)=>row.forEach((v,xx)=>{if(xx>=2&&yy>=r0&&yy<r0+2)return;f+=cell(v,xx,yy,34)}));f+=`<rect x="68" y="${r0*34}" width="68" height="68" fill="#fff" stroke="#1f1c2b" stroke-width="2" stroke-dasharray="6 4"/><text x="102" y="${r0*34+46}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="30" fill="#1f1c2b">?</text><line x1="68" y1="-4" x2="68" y2="140" stroke="#ff3d7f" stroke-width="3" stroke-dasharray="5 4"/>`;
+   const o=shuf(opts);return{pts:4,cat:'Shapes and space',text:'The picture is the same on both sides of the pink line, like a butterfly. Which piece fills the empty space?',fig:`<svg viewBox="-4 -6 144 150" width="150">${f}</svg>`,opts:o.map(([p])=>`<svg viewBox="-2 -2 64 64" width="56">${p.map((r,yy)=>r.map((v,xx)=>cell(v,xx,yy,30)).join('')).join('')}</svg>`),ans:o.findIndex(x=>x[1]),why:'Fold the picture on the pink line in your mind. Each square on the right matches the square on the left, like in a mirror.',tip:'Look at the squares on the left side of the line. The empty side is their mirror picture.'}}},
+ /* count missing squares */
+ ()=>{const n=4,k=ri(3,7),miss=new Set(shuf([...Array(16).keys()]).slice(0,k));let s='';for(let i=0;i<16;i++)if(!miss.has(i))s+=`<rect x="${(i%4)*34+4}" y="${Math.floor(i/4)*34+4}" width="34" height="34" fill="#a7a39b" stroke="#1f1c2b" stroke-width="2"/>`;
+  return{pts:3,cat:'Counting',text:'A big square was made of 16 small squares. Some small squares were taken away. How many are missing?',fig:`<svg viewBox="0 0 144 144" width="150"><rect x="4" y="4" width="136" height="136" fill="none" stroke="#1f1c2b" stroke-width="2" stroke-dasharray="5 4"/>${s}</svg>`,...numSet(k,[16-k,k+2,k-1]),why:`16 small squares fit in the big square. ${16-k} are still there, so ${k} are missing.`,tip:'Count the squares that are left, then take that away from 16. Or count the empty spots row by row.'}},
+ /* count one kind of shape in a jumble */
+ ()=>{const cols=Object.keys(CN),kinds=['c','s','t','st'],ask=pk(kinds),cells=shuf([...Array(15).keys()]).slice(0,ri(10,13));let s='',cnt=0;
+  cells.forEach(i=>{const k=pk(kinds),x=40+(i%5)*72+ri(-10,10),y=34+Math.floor(i/5)*64+ri(-8,8);if(k===ask)cnt++;s+=`<g transform="rotate(${ri(0,3)*45+ri(-15,15)} ${x} ${y})">${shape(k,x,y,20,pk(cols))}</g>`});
+  if(!cnt)return GEN2[9]();
+  return{pts:3,cat:'Counting',text:`How many ${PL[ask]} are in the picture?`,fig:`<svg viewBox="0 0 380 200" width="380">${s}</svg>`,...numSet(cnt,[cells.length,cnt+1,cnt-1,cnt+2]),why:`Touch each ${KN[ask]} as you count. There are ${cnt}. Shapes that are turned are still ${PL[ask]}.`,tip:'Touch each shape as you count so you never count one twice. A turned shape keeps its name.'}},
+ /* stacking order */
+ ()=>{const L=['A','B','C','D'],cl=['#ff9fbf','#8fd0ff','#9ff0be','#ffe07a'];for(;;){const cs=shuf(cl),C=shuf(L).map((n,i)=>({n,x:ri(0,62),y:ri(0,56),w:ri(32,40),h:ri(36,44),c:cs[i]}));if(C.some((k,i)=>C.some((o,j)=>j>i&&k.x+k.w/2>o.x-6&&k.x+k.w/2<o.x+o.w+6&&k.y+k.h/2>o.y-8&&k.y+k.h/2<o.y+o.h+8)))continue;const od=liftOrders(C);if(od.length!==1)continue;
+   const ans=od[0],o=shuf([ans,...shuf(perms(L).map(p=>p.join(', ')).filter(p=>p!==ans)).slice(0,4)]);
+   return{pts:4,cat:'Shapes and space',text:'Four cards lie on a table. They are lifted one by one, always from the top. In what order are they lifted?',fig:`<div class="cards" style="width:min(100%,260px)">${C.map((k,i)=>`<div class="pc" style="cursor:default;left:${k.x}%;top:${k.y}%;width:${k.w}%;height:${k.h}%;background:${k.c};z-index:${i+1}">${k.n}</div>`).join('')}</div>`,opts:o,ans:o.indexOf(ans),why:`A card can be lifted only when nothing lies on it. The order is ${ans}.`,tip:'Find the card that nothing covers. That one goes first. Then look again.'}}},
+ /* fold and punch */
+ ()=>{for(;;){const cells=shuf([[0,0],[1,0],[0,1],[1,1],[0,2],[1,2]]).slice(0,2),h=cells.map(([c,r])=>({c,r,k:pk(['c','s'])}));const modes=['mirror','copy','swap','flipV','half'];if(new Set(modes.map(m=>holeKey(h,m))).size<5)continue;
+   const o=shuf(modes);return{pts:4,cat:'Shapes and space',text:'A paper is folded in half. Holes are punched through it. What does the paper look like when it is unfolded?',fig:`<svg viewBox="0 0 110 150" width="110"><rect x="2" y="2" width="100" height="146" fill="#fff" stroke="#1f1c2b" stroke-width="3"/><line x1="102" y1="2" x2="102" y2="148" stroke="#ff8a1f" stroke-width="3" stroke-dasharray="7 5"/>${h.map(({c,r,k})=>holeSVG(c*U+25,r*U+25,k)).join('')}</svg>`,opts:o.map(m=>sheet(h,m,.55)),ans:o.indexOf('mirror'),why:'Each hole gets a twin on the other side of the fold. A hole near the fold has its twin near the fold. A hole near the edge has its twin near the other edge.',tip:'The orange line is the fold. Picture the paper opening like a book.'}}}
+];
+GEN.push(...GEN2);
 let gq=null,gid=0;
-const nextGen=()=>{gq=pk(GEN)();gq.id='G'+Date.now()+'-'+(gid++);return gq};
+
+const nextGen=()=>{const c=S.mcat||'All';let q;for(let t=0;t<400;t++){q=pk(GEN)();if(c==='All'||q.cat===c)break}gq=q;gq.id='G'+Date.now()+'-'+(gid++);return gq};
 
 let cur=0,mode=S.mode||'set';
 const CATS=['Counting','Shapes and space','Logic','Word problems','Patterns and codes','Position and time'];
@@ -628,7 +708,9 @@ function score(){let p=0;PQ.forEach((q,i)=>{if(S.ans[i]===true)p+=q.pts});$('#sc
 function nums(){$('#qnums').innerHTML=PQ.map((q,i)=>`<button class="${i===cur?'cur':''} ${S.ans[i]===true?'r':S.ans[i]===false?'x':''}" data-i="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join('');
   $('#qnums').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;showQ()})}
 function stat(c,ok){const t=S.stat[c]||(S.stat[c]={t:0,r:0});t.t++;if(ok)t.r++;save()}
-function setMode(m){mode=S.mode=m;save();$('#mset').classList.toggle('on',m==='set');$('#mmix').classList.toggle('on',m==='mix');['#qnums','#preset','#pprev'].forEach(x=>$(x).hidden=m!=='set');showQ()}
+function setMode(m){mode=S.mode=m;save();$('#mset').classList.toggle('on',m==='set');$('#mmix').classList.toggle('on',m==='mix');['#qnums','#preset','#pprev'].forEach(x=>$(x).hidden=m!=='set');$('#mcats').hidden=m!=='mix';mcats();showQ()}
+function mcats(){const c=S.mcat||'All';$('#mcats').innerHTML=['All',...CATS].map(k=>`<button class="${k===c?'on':''}" data-c="${k}">${k==='All'?'All kinds':k}</button>`).join('');
+  $('#mcats').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.mcat=b.dataset.c;save();mcats();if(gq&&(S.mcat==='All'||gq.cat===S.mcat))return;nextGen();showQ()})}
 $('#mset').onclick=()=>setMode('set');$('#mmix').onclick=()=>setMode('mix');
 function showQ(){if(mode==='mix'){const q=gq||nextGen();$('#score').textContent='A new question every time';mcq($('#pq'),q,ok=>stat(q.cat,ok));$('#pq .pts').textContent=`${q.pts} points`;$('#tip').innerHTML=wordsHTML(q.tip);return}
   const q=PQ[cur];q.id='P'+cur;nums();score();
