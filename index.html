@@ -68,6 +68,11 @@ button:active{transform:translateY(2px);box-shadow:none}
 .d1{background:light-dark(#dff1ff,#1b2a3a)}
 .d2{background:light-dark(#ffe1ec,#371d29)}
 .d3{background:light-dark(#dcf5e6,#17301f)}
+.sync{margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--soft)}
+.sync .dot{width:10px;height:10px;border-radius:50%;background:#c9bfae;display:inline-block}.sync .dot.on{background:var(--ok)}
+.syncbox{text-align:left}.syncbox h2{margin-top:0}.code{font:700 21px Fredoka,monospace;letter-spacing:.04em;white-space:nowrap;overflow-x:auto;background:#fff;color:#1f1c2b;border-radius:14px;padding:10px 14px;text-align:center;margin:10px 0;user-select:all}
+.syncbox input{font:600 20px Fredoka,monospace;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:2px solid #c9bfae;text-transform:uppercase;margin:8px 0}
+.syncbox .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.syncbox .err{color:var(--no);font-weight:700}
 .focus{margin-top:14px}.focus p{margin:6px 0;line-height:1.5}.lv{display:inline-block;font:600 14px Fredoka,sans-serif;border-radius:10px;padding:2px 10px;margin-right:6px}.lv.tr{background:#ffd6e4;color:#a3164a}.lv.gt{background:#cdf3dc;color:#13803f}
 .prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px 24px}
 .bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.5em;align-items:center;gap:10px;font-size:16px}
@@ -209,6 +214,7 @@ button:active{transform:translateY(2px);box-shadow:none}
 </defs></svg>
 
 <div id="toast" class="toast" role="status" hidden>No sound? This browser is not letting the page talk. Open the page in Safari on the iPad, or in Chrome or Safari on a computer, and check the volume and the silent switch.</div>
+<div id="syncdlg" class="party" hidden><div class="pbox syncbox"><h2>Sync between iPads</h2><div id="syncbody"></div><button id="syncclose">Close</button></div></div>
 <div id="party" class="party" hidden><div class="pbox"><div id="pbadge"></div><h2 id="ptitle"></h2><p id="ptext"></p><button class="go" id="pclose">Hooray!</button></div></div>
 <main>
 <!-- HOME -->
@@ -247,6 +253,7 @@ button:active{transform:translateY(2px);box-shadow:none}
     <h2 style="margin-top:32px">Badge shelf</h2>
     <p class="note" id="shelfnote"></p>
     <div class="shelf" id="shelf"></div>
+    <div class="sync" id="syncbar"></div>
   </div></div>
 </section>
 
@@ -307,7 +314,7 @@ const clean=w=>w.toLowerCase().replace(/[^a-z0-9']/g,'');
 
 /* ---------- state ---------- */
 let S={rate:.72,ans:{},hunt:0,lab:0,days:{},stars:0,stat:{},mode:'set'};
-const save=()=>{try{localStorage.setItem('mkLab',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('mkLab',JSON.stringify(S))}catch(e){};if(typeof syncPush==='function')syncPush()};
 try{const d=JSON.parse(localStorage.getItem('mkLab')||'null');if(d)S=Object.assign(S,d)}catch(e){}
 window.claude?.hot?.snapshot?.(()=>S);
 
@@ -421,14 +428,20 @@ const BN=['Joey','Hopper','Jumper','Super Roo','Kangaroo Champion'];
 const TIER=[['#ff8a1f','#ffe2c4'],['#3fa9f5','#d6efff'],['#ff3d7f','#ffd6e4'],['#1fae5b','#cdf3dc'],['#ffc21a','#fff1b8']];
 const badge=i=>`<svg viewBox="0 0 120 132"><path d="M42 90L30 130L47 121L58 131L60 96Z" fill="${TIER[i][0]}"/><path d="M78 90L90 130L73 121L62 131L60 96Z" fill="${TIER[i][0]}" opacity=".75"/><circle cx="60" cy="56" r="53" fill="${TIER[i][0]}"/><circle cx="60" cy="56" r="42" fill="${TIER[i][1]}"/><svg x="24" y="18" width="72" height="72" viewBox="0 0 200 200"><use href="#roo"/></svg>${[...Array(i+1)].map((_,k)=>shape('st',60+(k-i/2)*13,103,6,'#fff')).join('')}</svg>`;
 const dkey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const todayRec=()=>S.days[dkey()]||{done:[],stars:0};
-function credit(id){if(!id)return '';const k=dkey(),D=S.days[k]||(S.days[k]={done:[],stars:0});if(D.done.includes(id))return '';D.done.push(id);let m='';
-  if(D.done.length%10===0&&D.stars<5){D.stars++;S.stars++;m='You earned a star! ';const p=$('#pill');p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop');if(S.stars%10===0&&S.stars<=50)setTimeout(()=>party(S.stars/10-1),1500)}
+/* other devices' progress (filled by sync); this device only ever writes its own S */
+let OTH={};try{OTH=JSON.parse(localStorage.getItem('mkOth')||'{}')||{}}catch(e){}
+const ALL=()=>[S,...Object.values(OTH)];
+const dayDone=k=>{const u=new Set();ALL().forEach(x=>(x.days?.[k]?.done||[]).forEach(i=>u.add(i)));return u};
+const dayStars=k=>Math.min(5,Math.floor(dayDone(k).size/10));
+const totalStars=()=>{const ks=new Set();ALL().forEach(x=>Object.keys(x.days||{}).forEach(k=>ks.add(k)));let t=0;ks.forEach(k=>t+=dayStars(k));return t};
+function credit(id){if(!id)return '';const k=dkey();if(dayDone(k).has(id))return '';const before=totalStars(),D=S.days[k]||(S.days[k]={done:[],stars:0});D.done.push(id);let m='';
+  const after=totalStars();S.stars=after;D.stars=dayStars(k);
+  if(after>before){m='You earned a star! ';const p=$('#pill');p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop');if(after%10===0&&after<=50)setTimeout(()=>party(after/10-1),1500)}
   save();pill();return m}
-function pill(){const D=todayRec();$('#pill').innerHTML=`<b>★ ${S.stars}</b><span>${D.stars>=5?'5 stars today!':`${D.done.length%10}/10`}</span>`}
-function shelf(){const n=Math.min(5,Math.floor(S.stars/10));
+function pill(){const k=dkey(),n=dayDone(k).size;$('#pill').innerHTML=`<b>★ ${totalStars()}</b><span>${dayStars(k)>=5?'5 stars today!':`${n%10}/10`}</span>`}
+function shelf(){const T=totalStars(),n=Math.min(5,Math.floor(T/10));
   $('#shelf').innerHTML=BN.map((b,i)=>`<div class="bdg ${i<n?'':'lock'}">${badge(i)}<strong>${b}</strong><small>${(i+1)*10} stars</small></div>`).join('');
-  $('#shelfnote').textContent=n>=5?`${S.stars} stars. Every badge is yours!`:`${S.stars} star${S.stars===1?'':'s'} so far. ${(n+1)*10-S.stars} more for the ${BN[n]} badge. Every 10 questions you finish earns a star, up to 5 stars a day.`}
+  $('#shelfnote').textContent=n>=5?`${T} stars. Every badge is yours!`:`${T} star${T===1?'':'s'} so far. ${(n+1)*10-T} more for the ${BN[n]} badge. Every 10 questions you finish earns a star, up to 5 stars a day.`}
 function party(i){const P=$('#party');$('#pbadge').innerHTML=badge(i).replace('<svg ','<svg width="180" ');$('#ptitle').textContent=`You earned the ${BN[i]} badge!`;$('#ptext').textContent=`${(i+1)*10} stars. Great work!`;
   P.querySelectorAll('.cf').forEach(c=>c.remove());const cols=['#ff8a1f','#3fa9f5','#ff3d7f','#1fae5b','#ffc21a'];
   for(let k=0;k<50;k++){const c=document.createElement('i');c.className='cf';c.style.left=Math.random()*100+'%';c.style.background=cols[k%5];c.style.animationDelay=(Math.random()*1.2)+'s';P.appendChild(c)}
@@ -846,12 +859,12 @@ let gq=null,gid=0;
 /* ---------- smart mix: less of what Ray knows, more of what is tricky ---------- */
 const KN2=['In front or behind','Kids in between','Add and take away','Pizza cuts','Count the cubes','Mirror words','Turn a shape','Days of the week','Clock: hours later','Secret code','Shape patterns','Scales: find the weight','To be sure (unlucky case)','How many more','Ages','Brothers and sisters','Twice and half','No this and no that','Heaviest and lightest','Who stands where','Work backwards','Hidden beads','Fruit swap','Arrow maze','Mirror puzzle piece','Missing squares','Count one shape','Stacking order','Fold and punch'];
 const KCAT=GEN.map(g=>g().cat);
-const kRec=k=>(S.kind||(S.kind={}))[k]||{h:[]};
+const kRec=k=>{const e=[];ALL().forEach(x=>(x.kind?.[k]?.h||[]).forEach(v=>e.push(Array.isArray(v)?v:[v,0])));e.sort((a,b)=>a[1]-b[1]);return{h:e.slice(-6).map(v=>v[0])}};
 /* mastery: share right in the last 6 first tries, pulled toward 50% while there are few tries */
 const mast=k=>{const h=kRec(k).h;return (h.reduce((a,b)=>a+b,0)+1)/(h.length+2)};
 const kWeight=k=>{const h=kRec(k).h;if(!h.length)return 1.3;return 0.3+1.7*Math.pow(1-mast(k),1.5)};
 const kLevel=k=>{const h=kRec(k).h;if(h.length<3)return 'new';const m=mast(k);return m>=.75?'got':m<.5?'tricky':'ok'};
-function kNote(k,ok,again){S.kind=S.kind||{};const r=S.kind[k]||(S.kind[k]={h:[]});r.h.push(ok?1:0);if(r.h.length>6)r.h.shift();
+function kNote(k,ok,again){S.kind=S.kind||{};const r=S.kind[k]||(S.kind[k]={h:[]});r.h.push([ok?1:0,Date.now()]);if(r.h.length>6)r.h.shift();
   if(!ok&&!again){S.rq=(S.rq||[]).filter(x=>x.k!==k);S.rq.push({k,due:(S.qn||0)+2})}save()}
 const nextGen=()=>{const c=S.mcat||'All',fit=k=>c==='All'||KCAT[k]===c;S.qn=(S.qn||0)+1;let k=-1;
   const rq=(S.rq||[]).find(x=>x.due<=S.qn&&fit(x.k));if(rq){k=rq.k;S.rq=S.rq.filter(x=>x!==rq)}
@@ -878,11 +891,43 @@ $('#pprev').onclick=()=>{cur=(cur+PQ.length-1)%PQ.length;showQ()};
 $('#preset').onclick=()=>{S.ans={};save();cur=0;showQ();prog()};
 
 function prog(){
-  $('#prog').innerHTML=CATS.map(c=>{const ids=PQ.map((q,i)=>q.cat===c?i:-1).filter(i=>i>=0),m=S.stat[c]||{t:0,r:0},t=ids.filter(i=>S.ans[i]!==undefined).length+m.t,r=ids.filter(i=>S.ans[i]===true).length+m.r;
+  $('#prog').innerHTML=CATS.map(c=>{const ids=PQ.map((q,i)=>q.cat===c?i:-1).filter(i=>i>=0),m=ALL().reduce((a,x)=>{const v=x.stat?.[c];if(v){a.t+=v.t;a.r+=v.r}return a},{t:0,r:0}),A=i=>ALL().map(x=>x.ans?.[i]).find(v=>v!==undefined),t=ids.filter(i=>A(i)!==undefined).length+m.t,r=ids.filter(i=>A(i)===true).length+m.r;
     return `<div class="bar"><span>${c}</span><i><b style="width:${t?r/t*100:0}%"></b></i><span>${t?r+' / '+t:'not yet'}</span></div>`}).join('');
   const L=l=>KN2.map((n,k)=>kLevel(k)===l?n:null).filter(Boolean);const tr=L('tricky'),gt=L('got');
   $('#focus').innerHTML=(tr.length||gt.length)?`${tr.length?`<p><b class="lv tr">Practicing more</b> ${tr.join(', ')}</p>`:''}${gt.length?`<p><b class="lv gt">Got it, shows up less</b> ${gt.join(', ')}</p>`:''}`:'<p class="note">After a few tries in the endless mix, this shows which kinds Ray has got and which ones he practices more.</p>';
 }
+
+/* ---------- SYNC (Firestore REST, family code; no login) ---------- */
+const FB='https://firestore.googleapis.com/v1/projects/kangaroo-math-91ea9/databases/(default)/documents',FK='AIzaSyAFTs-5k4KGQyHcxGs7OS3y6H4BHXtgB3I';
+const AL='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
+let DEV=LS('mkDev');if(!DEV){DEV=[...Array(12)].map(()=>AL[Math.floor(Math.random()*AL.length)]).join('');LS('mkDev',DEV)}
+let FAM=LS('mkFam')||null,syncT=0,lastSync=+(LS('mkSyncAt')||0),syncErr=false;
+const newCode=()=>'roo-'+[0,1,2,3].map(()=>[...Array(4)].map(()=>AL[Math.floor(Math.random()*AL.length)]).join('')).join('-');
+const normCode=t=>{let c=String(t).toUpperCase().replace(/[^0-9A-Z]/g,'');if(c.startsWith('ROO'))c=c.slice(3);return c.length===16?'roo-'+c.match(/.{4}/g).join('-'):null};
+async function syncPull(fam=FAM){const r=await fetch(`${FB}/families/${fam}/devices?pageSize=50&key=${FK}`);if(!r.ok)throw new Error('pull '+r.status);const j=await r.json(),o={};
+  (j.documents||[]).forEach(d=>{const id=d.name.split('/').pop();if(id===DEV)return;try{o[id]=JSON.parse(d.fields.s.stringValue)}catch(e){}});return o}
+async function syncPut(fam=FAM){const r=await fetch(`${FB}/families/${fam}/devices/${DEV}?key=${FK}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{s:{stringValue:JSON.stringify(S)},t:{integerValue:String(Date.now())}}})});if(!r.ok)throw new Error('push '+r.status)}
+async function syncNow(){if(!FAM||!navigator.onLine)return;try{await syncPut();OTH=await syncPull();LS('mkOth',JSON.stringify(OTH));lastSync=Date.now();LS('mkSyncAt',String(lastSync));syncErr=false;S.stars=totalStars()}catch(e){syncErr=true}refreshAfterSync()}
+function syncPush(){try{if(!FAM)return}catch(e){return}clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+function refreshAfterSync(){pill();if($('#v-home').classList.contains('on')){prog();shelf()}syncBar()}
+const ago=t=>{if(!t)return 'not yet';const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+function syncBar(){const n=Object.keys(OTH).length;$('#syncbar').innerHTML=FAM?`<span class="dot ${syncErr?'':'on'}"></span><span>Sync is on${n?` with ${n} other device${n>1?'s':''}`:''}. ${syncErr?'Waiting for internet.':'Last sync '+ago(lastSync)+'.'}</span><button id="syncopen">Sync settings</button>`:`<span class="dot"></span><span>Progress is saved on this iPad only.</span><button id="syncopen">Sync between iPads</button>`;$('#syncopen').onclick=syncDialog}
+function syncDialog(view){const B=$('#syncbody');$('#syncdlg').hidden=false;
+  if(FAM&&view!=='join'){B.innerHTML=`<p>This iPad syncs with the family code:</p><div class="code">${FAM}</div><p>To add another iPad, open Kangaroo Math there, tap <b>Sync between iPads</b>, then <b>Enter a code</b>, and type this code.</p><div class="row"><button class="go" id="snow">Sync now</button><button id="soff">Stop syncing on this iPad</button></div><p class="note" id="smsg"></p>`;
+    $('#snow').onclick=async()=>{$('#smsg').textContent='Syncing...';await syncNow();$('#smsg').textContent=syncErr?'Could not reach the internet. It will try again later.':'Done. '+Object.keys(OTH).length+' other device(s).'};
+    $('#soff').onclick=()=>{FAM=null;LS('mkFam',null);OTH={};LS('mkOth',null);refreshAfterSync();syncDialog()};return}
+  if(view==='join'){B.innerHTML=`<p>Type the family code from the other iPad:</p><input id="sin" placeholder="roo-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button class="go" id="sjoin">Join</button><button id="sback">Back</button></div><p id="smsg"></p>`;
+    $('#sback').onclick=()=>syncDialog();
+    $('#sjoin').onclick=async()=>{const c=normCode($('#sin').value),M=$('#smsg');if(!c){M.className='err';M.textContent='The code has 16 letters and numbers after roo. Please check it.';return}
+      M.className='note';M.textContent='Looking for the other iPad...';try{const o=await syncPull(c);if(!Object.keys(o).length){M.className='err';M.textContent='No iPad uses this code yet. Check the code, or make a new one.';return}
+        FAM=c;LS('mkFam',c);OTH=o;LS('mkOth',JSON.stringify(o));await syncNow();syncDialog()}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}};return}
+  B.innerHTML=`<p>Sync keeps stars, badges and practice the same on every iPad. Each iPad keeps working without internet and catches up later.</p><div class="row"><button class="go" id="smake">Make a family code</button><button class="go" id="senter">Enter a code</button></div><p class="note">Make the code on the first iPad. On every other iPad, choose Enter a code. No name or email is saved.</p><p id="smsg"></p>`;
+  $('#senter').onclick=()=>syncDialog('join');
+  $('#smake').onclick=async()=>{const c=newCode(),M=$('#smsg');M.className='note';M.textContent='Making the code...';try{await syncPut(c);FAM=c;LS('mkFam',c);await syncNow();syncDialog()}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}}}
+$('#syncclose').onclick=()=>{$('#syncdlg').hidden=true};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
+window.addEventListener('online',syncNow);setInterval(()=>{if(document.visibilityState==='visible')syncNow()},60000);
 
 /* ---------- routing ---------- */
 const VIEWS=['home','learn','word-detective','practice'];
@@ -894,7 +939,7 @@ function route(){let h=location.hash.slice(1);if(h==='shape-lab')h='learn';const
   if(v==='learn'&&!built.lab){built.lab=1;showLab(S.lab||0)}
   if(v==='word-detective'&&!built.w){built.w=1;showHunt()}
   if(v==='practice'&&!built.p){built.p=1;setMode(mode)}
-  if(v==='home'){prog();shelf()}
+  if(v==='home'){prog();shelf();syncBar()}
   pill();
   window.scrollTo(0,0);
 }
@@ -902,7 +947,7 @@ const now=new Date(),day=new Date(2027,2,18),today=new Date(now.getFullYear(),no
 const dd=Math.round((day-today)/864e5);$('#days').textContent=dd>0?dd:'Today!';if(dd<=0)$('#daysl').textContent='Contest day is here. Good luck!';
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
-const start=d=>{if(d&&typeof d==='object'&&d.ans)S=Object.assign(S,d);route()};
+const start=d=>{if(d&&typeof d==='object'&&d.ans)S=Object.assign(S,d);route();syncNow()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 }
 </script>
