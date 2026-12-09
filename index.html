@@ -124,6 +124,8 @@ button:active{transform:translateY(2px);box-shadow:none}
 .opt b{font:700 20px Fredoka,sans-serif;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card)}
 .opt span{display:flex;align-items:center;flex-wrap:wrap}
 .opt svg{max-width:100%;height:auto}
+.lvbar{margin:0 0 10px}.why .nextlv{margin-left:8px}
+.opts.wide{grid-template-columns:repeat(auto-fit,minmax(15em,1fr))}
 .opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--bg))}
 .opt.ok b{background:var(--ok);color:#fff}
 .opt.no{border-color:var(--no);opacity:.55}
@@ -247,7 +249,7 @@ button:active{transform:translateY(2px);box-shadow:none}
     <div class="doors">
       <a class="door d1" href="#learn"><svg viewBox="0 0 110 84"><g transform="translate(10 4)"><path d="M30 10L54 22L30 34L6 22Z" fill="#8fd0ff"/><path d="M6 22L30 34V62L6 50Z" fill="#3fa9f5"/><path d="M54 22L30 34V62L54 50Z" fill="#1f7fc4"/><path d="M62 40L86 52L62 64L38 52Z" fill="#ffc21a" opacity=".9"/></g></svg><div><h3>Learn</h3><p>Watch and play: shapes, counting, logic, patterns, lines and clocks, word problems.</p></div></a>
       <a class="door d2" href="#word-detective"><svg viewBox="0 0 110 84"><circle cx="44" cy="38" r="26" fill="none" stroke="#ff3d7f" stroke-width="9"/><path d="M62 56L92 78" stroke="#ff3d7f" stroke-width="11" stroke-linecap="round"/><text x="44" y="46" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="22" fill="#1f1c2b">not</text></svg><div><h3>Word Detective</h3><p>Learn the clue words: between, fewer, twice, not, only.</p></div></a>
-      <a class="door d3" href="#practice"><svg viewBox="0 0 110 84"><rect x="8" y="10" width="94" height="64" rx="12" fill="#fff"/><g font-family="Fredoka" font-weight="700" font-size="18"><circle cx="28" cy="42" r="13" fill="#1fae5b"/><text x="28" y="48" text-anchor="middle" fill="#fff">A</text><circle cx="58" cy="42" r="13" fill="#e8e3da"/><text x="58" y="48" text-anchor="middle" fill="#1f1c2b">B</text><circle cx="88" cy="42" r="13" fill="#e8e3da"/><text x="88" y="48" text-anchor="middle" fill="#1f1c2b">C</text></g></svg><div><h3>Practice</h3><p>A 15-question set, plus an endless mix of 29 question kinds.</p></div></a>
+      <a class="door d3" href="#practice"><svg viewBox="0 0 110 84"><rect x="8" y="10" width="94" height="64" rx="12" fill="#fff"/><g font-family="Fredoka" font-weight="700" font-size="18"><circle cx="28" cy="42" r="13" fill="#1fae5b"/><text x="28" y="48" text-anchor="middle" fill="#fff">A</text><circle cx="58" cy="42" r="13" fill="#e8e3da"/><text x="58" y="48" text-anchor="middle" fill="#1f1c2b">B</text><circle cx="88" cy="42" r="13" fill="#e8e3da"/><text x="88" y="48" text-anchor="middle" fill="#1f1c2b">C</text></g></svg><div><h3>Practice</h3><p>A 24-question set like the US contest, plus an endless mix of 29 question kinds.</p></div></a>
     </div>
     <h2 style="margin-top:32px">How Ray is doing</h2>
     <p class="note" id="pnote">First-try answers in Practice, from the question set and the endless mix. Each bar is one kind of question.</p>
@@ -293,8 +295,8 @@ button:active{transform:translateY(2px);box-shadow:none}
 
 <!-- PRACTICE -->
 <section class="view" id="v-practice"><div class="band"><div class="wrap">
-  <div class="qhead"><h2>Practice</h2><span class="score" id="score">0 / 60 points</span></div>
-  <p class="note">Question set: 15 fixed questions, points on the first try. Endless mix: a new question every time. Kinds Ray knows well show up less, and tricky kinds come back more often.</p>
+  <div class="qhead"><h2>Practice</h2><span class="score" id="score">0 / 96 points</span></div>
+  <p class="note">Question set: 24 questions like the US contest for grades 1 and 2. 8 are worth 3 points, 8 are worth 4, and 8 are worth 5. 96 points in all. Points count on the first try only. Endless mix: a new question every time. Kinds Ray knows well show up less, and tricky kinds come back more often.</p>
   <div class="chips"><button id="mset">Question set</button><button id="mmix">Endless mix</button></div>
   <div class="chips" id="mcats" hidden></div>
   <div class="qnums" id="qnums"></div>
@@ -319,6 +321,9 @@ const clean=w=>w.toLowerCase().replace(/[^a-z0-9']/g,'');
 let S={rate:.55,ans:{},hunt:0,lab:0,days:{},stars:0,stat:{},mode:'set'};
 const save=()=>{try{localStorage.setItem('mkLab',JSON.stringify(S))}catch(e){};if(typeof syncPush==='function')syncPush()};
 try{const d=JSON.parse(localStorage.getItem('mkLab')||'null');if(d)S=Object.assign(S,d)}catch(e){}
+/* the set grew from 15 to 24 questions (US contest layout): move saved answers to their new numbers */
+function mig(x){if(!x||x.setv===2)return x;const n={};for(const k in x.ans||{}){const i=+k;n[i<5?i:i<10?i+3:i+6]=x.ans[k]}return{...x,ans:n,setv:2}}
+S=mig(S);
 window.claude?.hot?.snapshot?.(()=>S);
 
 /* ---------- speech ---------- */
@@ -439,7 +444,7 @@ function sheet(holes,mode,u=1){ // mode: 'mirror' | 'copy' | 'half' | 'flipV'
 function mcq(el,q,onFirst){
   el.innerHTML=`<div class="qhead"><span class="pts">${q.pts?q.pts+' points':'Try it'}</span><button class="say">Read to me</button></div>
   <p class="qt readable">${wordsHTML(q.text)}</p>${q.fig?`<div class="qfig">${q.fig}</div>`:''}
-  <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCDE'[i]}</b><span>${o}</span></button>`).join('')}</div>
+  <div class="opts${q.opts.some(o=>{const m=/^<svg viewBox="0 0 (\d+) (\d+)"/.exec(o);return m&&m[1]/m[2]>2.2})?' wide':''}">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCDE'[i]}</b><span>${o}</span></button>`).join('')}</div>
   <div class="why" hidden><p class="readable">${wordsHTML(q.why)}</p><button class="say">Read why</button></div>`;
   const qt=el.querySelector('.qt'),why=el.querySelector('.why');
   el.querySelector('.qhead .say').onclick=()=>readOut(qt,q.text);
@@ -463,7 +468,7 @@ const badge=i=>`<svg viewBox="0 0 120 132"><path d="M42 90L30 130L47 121L58 131L
 const dkey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 /* other devices' progress (filled by sync); this device only ever writes its own S */
 let OTH={};try{OTH=JSON.parse(localStorage.getItem('mkOth')||'{}')||{}}catch(e){}
-const ALL=()=>[S,...Object.values(OTH)];
+const ALL=()=>[S,...Object.values(OTH).map(mig)];
 const dayDone=k=>{const u=new Set();ALL().forEach(x=>(x.days?.[k]?.done||[]).forEach(i=>u.add(i)));return u};
 const dayStars=k=>Math.min(5,Math.floor(dayDone(k).size/10));
 const totalStars=()=>{const ks=new Set();ALL().forEach(x=>Object.keys(x.days||{}).forEach(k=>ks.add(k)));let t=0;ks.forEach(k=>t+=dayStars(k));return t};
@@ -569,8 +574,14 @@ function showLab(i){stopT();if(!LABS[i])i=0;S.lab=i;save();const L=LABS[i];
   $('#labchips').querySelectorAll('button').forEach(b=>b.onclick=()=>showLab(+b.dataset.j));
   $('#labtitle').textContent=L.name;$('#labintro').innerHTML=wordsHTML(L.intro);
   $('#labsay').onclick=()=>readOut($('#labintro'),L.intro);
-  L.run();L.q.id='L'+i;mcq($('#labq'),L.q);
+  L.run();showLv(i);
 }
+function showLv(i){const L=LABS[i],qs=[...(LQ[L.name]||[]),L.q],lv=Math.min(LVL[i]||0,qs.length-1),q=qs[lv],el=$('#labq');
+  q.id='L'+i+(lv<qs.length-1?'abc'[lv]:'');mcq(el,q);
+  el.querySelector('.pts').textContent=qs.length>1?LVN[3-qs.length+lv]:'Try it';
+  el.insertAdjacentHTML('afterbegin',`<div class="chips sub lvbar">${qs.map((_,j)=>`<button class="${j===lv?'on':''}" data-l="${j}">${j+1} ${LVN[3-qs.length+j]}</button>`).join('')}</div>`);
+  el.querySelectorAll('.lvbar button').forEach(b=>b.onclick=()=>{LVL[i]=+b.dataset.l;showLv(i)});
+  if(lv<qs.length-1){const w=el.querySelector('.why');w.insertAdjacentHTML('beforeend','<button class="go nextlv">Next level ▶</button>');w.querySelector('.nextlv').onclick=()=>{LVL[i]=lv+1;showLv(i)}}}
 
 /* ---------- WORD CARDS ---------- */
 const R=c=>'c:'+c;
@@ -600,7 +611,7 @@ $('#cardbox').innerHTML=WORDS.map((w,i)=>`<button class="wc" data-i="${i}"><stro
 $('#cardbox').querySelectorAll('.wc').forEach(b=>b.onclick=()=>{const w=WORDS[+b.dataset.i];say(w[0].replace(/\(.*\)/,'')+'. '+w[1])});
 
 /* ---------- CLUE HUNT ---------- */
-const box=(t)=>grid([t],{box:true,r:15,g:9});
+const box=(t)=>grid([t],{box:true,r:20,g:10});
 const HUNT=[
  {t:'Which box has no circles and no stars?',c:['no'],o:[box([R('red'),'s:blue','t:green']),box(['s:blue','t:gold','s:green']),box(['st:gold','s:blue','t:red']),box([R('blue'),R('red'),'s:gold']),box(['t:green','st:purple','s:red'])],a:1,w:'Box B has only squares and triangles. No circles and no stars.'},
  {t:'Which row has more red dots than blue dots?',c:['more','than'],o:[box([R('red'),R('red'),R('blue'),R('blue'),R('blue')]),box([R('red'),R('red'),R('red'),R('blue'),R('blue'),R('blue')]),box([R('blue'),R('red'),R('red'),R('red'),R('blue'),R('red')]),box([R('red'),R('blue'),R('blue'),R('blue'),R('blue')]),box([R('red'),R('blue'),R('red'),R('blue')])],a:2,w:'Row C has 4 red dots and 2 blue dots. 4 is more than 2.'},
@@ -637,16 +648,25 @@ const PQ=[
  {pts:3,cat:'Position and time',text:'There are 9 kids in a line. Ray is 4th from the front. How many kids are behind Ray?',opts:['3','4','5','6','9'],ans:2,why:'Ray and the 3 kids in front of him make 4. 9 take away 4 leaves 5 kids behind him.',tip:'Draw the line as little circles. Mark the kid you are asked about, then count.'},
  {pts:3,cat:'Word problems',text:'Ann has 8 stickers. She gives away 3. Then she gets 2 more. How many stickers does she have now?',opts:['4','5','6','7','8'],ans:3,why:'8 take away 3 is 5. 5 and 2 more is 7.',tip:'Gives away means take away. Gets more means add. Do one step at a time.'},
  {pts:3,cat:'Logic',text:'Which box has more triangles than squares, and no circles?',opts:[box(['t:green','t:blue','s:gold',R('red')]),box(['t:green','s:gold','s:blue']),box(['t:green','t:blue','t:pink','s:gold']),box(['t:green','s:gold']),box(['t:green','t:blue',R('red'),'s:gold'])],ans:2,why:'Box C has 3 triangles and 1 square, and no circles. A and E have a circle. B and D do not have more triangles.',tip:'Check one clue at a time. Cross out every box that breaks a clue.'},
+ {pts:3,cat:'Counting',text:'3 ducks and 1 dog play in the yard. How many legs do they have in all?',opts:['6','8','10','12','14'],ans:2,why:'Each duck has 2 legs: 2 + 2 + 2 = 6. The dog has 4 legs. 6 + 4 = 10.',tip:'Draw the legs and count them.'},
+ {pts:3,cat:'Patterns and codes',text:'What number comes next? 2, 4, 6, 8, ?',opts:['9','10','11','12','16'],ans:1,why:'Each number is 2 more than the one before. 8 and 2 more is 10.',tip:'Look at how much the numbers grow each time.'},
+ {pts:3,cat:'Position and time',text:'Today is Monday. What day will it be in 2 days?',opts:['Tuesday','Wednesday','Thursday','Friday','Sunday'],ans:1,why:'Count on 2 days from Monday: Tuesday, Wednesday.',tip:'Say the days of the week in order.'},
  {pts:4,cat:'Counting',text:'Grandpa cuts a square pizza with 2 cuts one way and 3 cuts the other way. How many pieces are there?',fig:LABS[4].q.fig,opts:['5','6','10','12','15'],ans:3,why:'2 cuts make 3 strips. 3 cuts make 4 strips. 3 rows of 4 is 12.',tip:'Cuts plus one gives the strips. Then count rows of pieces.'},
  {pts:4,cat:'Shapes and space',text:'How many cubes are in this stack? Nothing is missing underneath.',fig:iso([[3,2,1],[2,1,1]],{w:34}),opts:['8','9','10','11','12'],ans:2,why:'Count each tower. Back row: 3, 2 and 1. Front row: 2, 1 and 1. 3 + 2 + 1 + 2 + 1 + 1 = 10.',tip:'Count towers, not faces. A tall tower has cubes hiding under the top one.'},
  {pts:4,cat:'Word problems',text:'A puppy and a cat weigh 9 kilograms together. Two puppies and the same cat weigh 13 kilograms. How much does one puppy weigh?',opts:['4 kg','5 kg','6 kg','8 kg','9 kg'],ans:0,why:'The second scale has one more puppy. 13 take away 9 is 4, so one puppy weighs 4 kilograms.',tip:'Compare the two pictures. What is different? That difference tells you the answer.'},
  {pts:4,cat:'Patterns and codes',text:'In a secret code each letter is a shape. How do you write TRAY?',fig:codeFig,opts:[big('▲●★◆'),big('▲★●◆'),big('★▲●◆'),big('▲★◆●'),big('■★●◆')],ans:1,why:'T is a triangle, R is a star, A is a circle, Y is a diamond.',tip:'Change one letter at a time and check it in the table.'},
  {pts:4,cat:'Shapes and space',text:'This shape makes a half turn. Which picture shows it after the turn?',fig:tiles(SH,30),opts:[tiles(SH,22),tiles(rot(SH,1),22),tiles(flip(SH),22),tiles(rot(SH,2),22),tiles(rot(SH,3),22)],ans:3,why:'A half turn is two quarter turns. The top goes to the bottom and the left goes to the right.',tip:'Follow one special square, like the orange corner, and see where it goes.'},
+ {pts:4,cat:'Word problems',text:'Ray has 5 marbles. Leo has 3 more marbles than Ray. How many marbles do they have together?',opts:['8','11','13','15','16'],ans:2,why:'Leo has 5 and 3 more, so Leo has 8. Together 5 + 8 = 13.',tip:'First find how many Leo has. Then add.'},
+ {pts:4,cat:'Logic',text:'Anna is taller than Ben. Ben is taller than Cara. Who is the shortest?',opts:['Anna','Ben','Cara','Anna and Ben','We cannot tell'],ans:2,why:'Line them up from tallest: Anna, Ben, Cara. Cara is the shortest.',tip:'Draw three sticks: tall, middle, short.'},
+ {pts:4,cat:'Counting',text:'A kangaroo starts at 0 on a number line. Each jump is 3 steps long. Where does it land after 4 jumps?',opts:['7','9','12','15','16'],ans:2,why:'Count by 3s: 3, 6, 9, 12.',tip:'Count by 3s, one jump at a time.'},
  {pts:5,cat:'Logic',text:'A kangaroo mom has 7 joeys. Kip is a boy and Lulu is a girl. Kip has as many brothers as sisters. How many sisters does Lulu have?',opts:['1','2','3','4','5'],ans:1,why:'Try 4 boys and 3 girls. Kip has 3 brothers and 3 sisters, the same. Lulu does not count herself, so she has 2 sisters.',tip:'A child is not their own brother or sister. Try a guess and check it.'},
  {pts:5,cat:'Word problems',text:'Birds sit on two wires. 5 birds fly from the top wire to the bottom wire. Then 2 birds fly back up. Now each wire has 6 birds. How many birds were on the top wire at first?',opts:['7','8','9','10','11'],ans:2,why:'Go backwards. The top wire has 6. Before 2 came back it had 4. Before 5 flew away it had 9.',tip:'Work backwards from the end. Undo each step.'},
  {pts:5,cat:'Logic',text:'A bag has 4 red, 3 blue and 2 green balls. Ray takes balls without looking. How many must he take to be sure he gets a green ball?',opts:['4','6','7','8','9'],ans:3,why:'Unlucky Ray could take all 4 red and all 3 blue first. That is 7. The next one, number 8, must be green.',tip:'To be sure, think about the unluckiest way it can go.'},
  {pts:5,cat:'Patterns and codes',text:'The cards 1, 2, 3, 4 and 6 go into two boxes. Both boxes have the same sum. Which card must be in the box with the 6?',fig:grid([['L:1:blue','L:2:blue','L:3:blue','L:4:blue','L:6:blue']],{r:20}),opts:['1','2','3','4','1 and 3'],ans:1,why:'All the cards add up to 16, so each box adds to 8. 6 needs 2 more to make 8. The other box is 1, 3 and 4.',tip:'Add all the numbers, then split the total in half.'},
- {pts:5,cat:'Position and time',text:'If the day after tomorrow is Saturday, what day was yesterday?',opts:['Monday','Tuesday','Wednesday','Thursday','Friday'],ans:2,why:'Day after tomorrow is Saturday, so tomorrow is Friday and today is Thursday. Yesterday was Wednesday.',tip:'Write the days in a row and walk back one step at a time.'}
+ {pts:5,cat:'Position and time',text:'If the day after tomorrow is Saturday, what day was yesterday?',opts:['Monday','Tuesday','Wednesday','Thursday','Friday'],ans:2,why:'Day after tomorrow is Saturday, so tomorrow is Friday and today is Thursday. Yesterday was Wednesday.',tip:'Write the days in a row and walk back one step at a time.'},
+ {pts:5,cat:'Word problems',text:'A pencil and an eraser cost 10 cents together. The pencil costs 6 cents more than the eraser. How much does the eraser cost?',opts:['2 cents','3 cents','4 cents','6 cents','8 cents'],ans:0,why:'Try 2 cents for the eraser. Then the pencil is 2 + 6 = 8 cents. 8 + 2 = 10. It works!',tip:'Guess, then check. Change your guess if it does not work.'},
+ {pts:5,cat:'Counting',text:'Ray writes all the numbers from 1 to 20. How many times does he write the digit 1?',opts:['10','11','12','13','20'],ans:2,why:'1 and 10 to 19 all have a 1. That is 11 numbers. But 11 has two 1s, so there is one more. 11 + 1 = 12.',tip:'Write the numbers and circle every 1.'},
+ {pts:5,cat:'Logic',text:'In a family, each of the 3 brothers has 2 sisters. How many children are in the family?',opts:['5','6','7','8','9'],ans:0,why:'All the brothers share the same 2 sisters. 3 brothers and 2 sisters make 5 children.',tip:'Draw the family. Do the brothers have the same sisters?'}
 ];
 /* ---------- QUESTION GENERATORS (endless mix) ---------- */
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
@@ -884,6 +904,70 @@ LABS.push(
   $('#fd').onclick=()=>{k=2;draw();say('The dog and the puppy weigh 10. Take away the puppy\'s 3. The dog weighs 7 kilograms.')};$('#f0').onclick=()=>{k=0;draw()};draw()},
  q:{text:'A cat and a kitten weigh 9 kilograms together. The same cat and two kittens weigh 11 kilograms. How much does the kitten weigh?',opts:['2 kg','3 kg','7 kg','9 kg','11 kg'],ans:0,why:'The second scale has one more kitten and 2 more kilograms. 11 take away 9 is 2. The kitten weighs 2 kilograms.'}}
 );
+/* ---------- LEARN: easy and medium Try it questions (the lab's own q is the harder one) ---------- */
+const BIGT=(t,tf='none')=>`<span style="font:700 28px Fredoka;display:inline-block;white-space:nowrap;transform:${tf}">${t}</span>`;
+const perFlip=w=>BIGT(w.split('').map(c=>`<span style="display:inline-block;transform:scaleX(-1)">${c}</span>`).join(''));
+const halfFig=hs=>`<svg viewBox="0 0 110 150" width="110"><rect x="2" y="2" width="100" height="146" fill="#fff" stroke="#1f1c2b" stroke-width="3"/><line x1="102" y1="2" x2="102" y2="148" stroke="#ff8a1f" stroke-width="3" stroke-dasharray="7 5"/>${hs.map(({c,r,k})=>holeSVG(c*U+25,r*U+25,k)).join('')}</svg>`;
+const cakeFig=(a,b,w=150,h=150)=>`<svg viewBox="0 0 ${w+20} ${h+20}" width="${w}"><rect x="10" y="10" width="${w}" height="${h}" rx="8" fill="#ffd27a" stroke="#1f1c2b" stroke-width="3"/>${[...Array(a)].map((_,i)=>`<line x1="${10+w*(i+1)/(a+1)}" y1="4" x2="${10+w*(i+1)/(a+1)}" y2="${h+16}" stroke="#1f1c2b" stroke-width="2.5" stroke-dasharray="6 5"/>`).join('')}${[...Array(b)].map((_,j)=>`<line x1="4" y1="${10+h*(j+1)/(b+1)}" x2="${w+16}" y2="${10+h*(j+1)/(b+1)}" stroke="#1f1c2b" stroke-width="2.5" stroke-dasharray="6 5"/>`).join('')}</svg>`;
+const stackFig=C=>`<div class="cards" style="width:min(100%,240px)">${C.map((k,i)=>`<div class="pc" style="cursor:default;place-items:start;padding:4px 10px;box-sizing:border-box;left:${k.x}%;top:${k.y}%;width:${k.w}%;height:${k.h}%;background:${k.c};z-index:${i+1}">${k.n}</div>`).join('')}</div>`;
+const ST3=n=>[{x:4,y:6,w:50,h:56,c:'#ff9fbf'},{x:26,y:22,w:50,h:56,c:'#8fd0ff'},{x:46,y:38,w:50,h:56,c:'#9ff0be'}].map((k,i)=>({...k,n:n[i]}));
+const sawFig=(...s)=>`<svg viewBox="0 0 ${s.length>1?330:160} 95" width="${s.length>1?320:170}">${s.join('')}</svg>`;
+const lineFig=(names,hi)=>`<p class="sym" style="font:700 20px Fredoka;color:#e0690b;margin:0 0 4px">◀ front</p>`+grid([names.map((n,i)=>`L:${n}:${i===hi?'pink':'blue'}`)],{r:20});
+const walkQ=(s0,path)=>{const[x,y]=walk(s0,path),t=MG[y][x],o=shuf([t,...shuf(MG.flat().filter(v=>v!==t)).slice(0,3)]);
+  return{text:'Start on the square with the orange ring. Follow the arrows. Where do you stop?',fig:`<svg viewBox="-4 -4 168 168" width="170">${mazeSVG(s0,40,true)}</svg><p class="arrows">${path.map(a=>`<span>${a}</span>`).join('')}</p>`,opts:o.map(v=>one(v)),ans:o.indexOf(t),why:`Move one square for each arrow. You stop on the ${tname(t)}.`}};
+const LQ={
+ 'Mirror':[
+  {text:'Which letter looks the same in a mirror?',opts:['F','J','A','R','L'].map(c=>BIGT(c)),ans:2,why:'A is the same on the left side and the right side. So the mirror does not change it.'},
+  {text:'Ray holds a card with CAT on it in front of a mirror. What does he see?',opts:[BIGT('CAT','scaleX(-1)'),BIGT('CAT'),perFlip('CAT'),BIGT('TAC'),BIGT('CAT','scaleY(-1)')],ans:0,why:'The mirror flips the whole card. C moves to the other end, and every letter faces the other way.'}],
+ 'Fold and punch':[
+  {text:'A paper is folded in half. One hole is punched next to the fold. What does the paper look like when it is unfolded?',fig:halfFig([{c:1,r:1,k:'c'}]),
+   opts:[sheet([{c:1,r:1,k:'c'}],'half',.55),sheet([{c:1,r:1,k:'c'}],'mirror',.55),sheet([{c:1,r:1,k:'c'}],'copy',.55),sheet([{c:0,r:1,k:'c'}],'mirror',.55),sheet([{c:1,r:0,k:'c'}],'mirror',.55)],ans:1,
+   why:'The hole gets a twin on the other side of the fold. The hole is next to the fold, so the twins are close together.'},
+  {text:'A paper is folded in half. A square hole is punched in the corner. What does the paper look like when it is unfolded?',fig:halfFig([{c:0,r:0,k:'s'}]),
+   opts:[sheet([{c:0,r:0,k:'s'}],'copy',.55),sheet([{c:0,r:0,k:'s'}],'flipV',.55),sheet([{c:0,r:0,k:'s'}],'mirror',.55),sheet([{c:0,r:0,k:'s'}],'swap',.55),sheet([{c:0,r:0,k:'s'}],'half',.55)],ans:2,
+   why:'The twin is a square too. The hole is in the top corner, far from the fold, so the twin is in the other top corner.'}],
+ 'Turn':(()=>{const E=[[0,0,'orange']],M=[[0,0,'orange'],[0,1,'blue'],[0,2,'blue'],[1,2,'blue']];return[
+  {text:'The orange square is in the top left corner. Turn the card a quarter turn to the right. Where is the orange square now?',fig:tiles(E,30),opts:[tiles(rot(E,3),22),tiles(rot(E,1),22),tiles(rot(E,2),22),tiles(E,22)],ans:1,why:'A quarter turn to the right moves the top left corner to the top right corner, like a clock hand going from 12 to 3.'},
+  {text:'Turn this shape a quarter turn to the right. What does it look like now?',fig:tiles(M,30),opts:[tiles(rot(M,3),22),tiles(rot(M,2),22),tiles(rot(M,1),22),tiles(flip(M),22),tiles(M,22)],ans:2,why:'The tall line of squares lies down flat. The orange square was at the top, so now it is on the right.'}]})(),
+ 'Cube stacks':[
+  {text:'How many cubes are in this stack?',fig:iso([[2,1,1]],{w:30}),opts:['3','4','5','6','7'],ans:1,why:'Count each tower: 2, 1 and 1. 2 + 1 + 1 = 4.'},
+  {text:'How many cubes are in this stack? No cubes are missing underneath.',fig:iso([[2,2],[1,1]],{w:30}),opts:['4','5','6','7','8'],ans:2,why:'Count each tower: 2, 2, 1 and 1. 2 + 2 + 1 + 1 = 6.'}],
+ 'Cut the cake':[
+  {text:'Mom makes 2 cuts in a long cake. All the cuts go the same way. How many pieces are there?',fig:cakeFig(2,0,180,80),opts:['2','3','4','5','6'],ans:1,why:'Each cut makes one more piece. 2 cuts make 3 pieces.'},
+  {text:'Dad cuts a square cake with 1 cut one way and 1 cut the other way. How many pieces are there?',fig:cakeFig(1,1),opts:['2','3','4','5','6'],ans:2,why:'1 cut makes 2 strips. Cut the other way too: 2 rows of 2 is 4 pieces.'}],
+ 'Which is on top?':[
+  {text:'Three cards are stacked. Which card is on top?',fig:stackFig(ST3(['B','C','A'])),opts:['A','B','C'],ans:0,why:'Card A covers part of the other cards, and nothing covers A. So A is on top.'},
+  {text:'Three cards are stacked. They are lifted one by one from the top. In what order are they lifted?',fig:stackFig(ST3(['C','A','B'])),opts:['A, B, C','B, A, C','C, A, B','B, C, A'],ans:1,why:'Nothing covers B, so B goes first. Then A is free. C is at the bottom, so C is last.'}],
+ 'Count triangles':[
+  {text:'How many triangles are in this picture?',fig:grid([['t:green','s:blue','t:red','c:gold','t:blue','t:pink']],{r:20}),opts:['2','3','4','5','6'],ans:2,why:'Touch each triangle as you count: 1, 2, 3, 4. The square and the circle are not triangles.'},
+  {text:'How many triangles are in this picture?',fig:fanTri(1,170),opts:['2','3','4','5','6'],ans:1,why:'There are 2 small triangles. Together they make 1 big triangle. 2 + 1 = 3.'}],
+ 'Balance':[
+  {text:'The heavier side of the scale goes down. Which toy is heavier?',fig:sawFig(saw('s:blue','t:green',true,0,0)),opts:[one('s:blue'),one('t:green')],ans:0,why:'The square side is down, so the square is heavier.'},
+  {text:'The heavier toy goes down. Which toy is the heaviest?',fig:sawFig(saw('s:blue','t:green',true,0,0),saw('t:green','c:red',true,170,0)),opts:[one('t:green'),one('s:blue'),one('c:red')],ans:1,why:'The square is heavier than the triangle. The triangle is heavier than the circle. So the square is the heaviest.'}],
+ 'Rule check':[
+  {text:'Which box has no circles?',opts:[box(['c:red','s:blue']),box(['s:green','t:gold']),box(['c:blue','c:red']),box(['t:pink','c:gold'])],ans:1,why:'Box B has a square and a triangle. There is no circle.'},
+  {text:'Which box has no stars and no moons?',opts:[box(['st:gold','s:blue']),box(['m:purple','t:green']),box(['c:red','s:pink']),box(['st:gold','m:purple'])],ans:2,why:'Check one rule at a time. Box C has a circle and a square. No star and no moon.'}],
+ 'Bead patterns':[
+  {text:'The beads follow a pattern. Which bead comes next?',fig:beadSVG(['red','blue','red','blue','red','?']),opts:['c:red','c:blue','c:green'].map(t=>one(t)),ans:1,why:'The part that repeats is red, blue. After red comes blue.'},
+  {text:'The beads follow a pattern. Which bead comes next?',fig:beadSVG(['red','blue','green','red','blue','green','red','?']),opts:['c:blue','c:red','c:green','c:gold'].map(t=>one(t)),ans:0,why:'The part that repeats is red, blue, green. After red comes blue.'}],
+ 'Swap shop':[
+  {text:'At a shop, 1 pear is worth 2 apples. How many apples are 2 pears worth?',opts:['2','3','4','5','6'],ans:2,why:'Each pear is 2 apples. 2 + 2 = 4 apples.'},
+  {text:'At a shop, 1 pear is worth 2 apples. 1 melon is worth 2 pears. How many apples is 1 melon worth?',opts:['2','3','4','5','6'],ans:2,why:'1 melon is 2 pears. Each pear is 2 apples. 2 + 2 = 4 apples.'}],
+ 'In a line':[
+  {text:'Five children stand in a line. Tom is the pink one. How many children are in front of Tom?',fig:lineFig(['A','T','C','D','E'],1),opts:['0','1','2','3','4'],ans:1,why:'The front is on the left. Only 1 child stands in front of Tom.'},
+  {text:'7 children stand in a line. Ann is 3rd from the front. How many children are behind Ann?',opts:['2','3','4','5','6'],ans:2,why:'Ann and the 2 children in front of her make 3. 7 take away 3 leaves 4 children behind her.'}],
+ 'Arrow walk':[walkQ([0,3],['→','→']),walkQ([0,3],['↑','↑','→','→'])],
+ 'Clock':[
+  {text:'What time does the clock show?',fig:clockSVG(3,0),opts:['3:00','12:00','6:00','9:00'],ans:0,why:'The long hand points to 12. The short hand points to 3. So it is 3 o\'clock.'},
+  {text:'The clock shows the time now. What time will it be in 3 hours?',fig:clockSVG(2,0),opts:['3:00','4:00','5:00','6:00','11:00'],ans:2,why:'Now it is 2:00. Count on 3 hours: 3, 4, 5. It will be 5:00.'}],
+ 'Go backwards':[
+  {text:'Some birds sit on a branch. 2 birds fly away. Now there are 5 birds. How many birds were there at first?',opts:['3','5','6','7','8'],ans:3,why:'Go backwards. Put the 2 birds back: 5 and 2 more is 7.'},
+  {text:'Some ducks swim in a pond. 3 more ducks come. Then 1 duck leaves. Now there are 6 ducks. How many ducks were there at first?',opts:['2','3','4','5','8'],ans:2,why:'Go backwards from 6. Undo the duck that left: 6 and 1 more is 7. Undo the 3 that came: 7 take away 3 is 4.'}],
+ 'Find the difference':[
+  {text:'One box has 5 apples. Another box has 8 apples. How many more apples are in the second box?',opts:['2','3','4','5','13'],ans:1,why:'Count up from 5 to 8: 6, 7, 8. That is 3 more apples.'},
+  {text:'A dog and a bone weigh 7 kilograms. The same dog and two bones weigh 8 kilograms. How much does one bone weigh?',opts:['6 kg','1 kg','7 kg','8 kg','15 kg'],ans:1,why:'The second scale has one more bone and 1 more kilogram. So one bone weighs 1 kilogram.'}]
+};
+const LVN=['Easy','Medium','Harder'],LVL={};
 const LCATS=['Shapes and space','Counting','Logic','Patterns and codes','Position and time','Word problems'];
 ['Shapes and space','Shapes and space','Shapes and space','Shapes and space','Counting','Shapes and space'].forEach((c,i)=>LABS[i].cat=c);
 
@@ -906,7 +990,7 @@ const nextGen=()=>{const c=S.mcat||'All',fit=k=>c==='All'||KCAT[k]===c;S.qn=(S.q
 
 let cur=0,mode=S.mode||'set';
 const CATS=['Counting','Shapes and space','Logic','Word problems','Patterns and codes','Position and time'];
-function score(){let p=0;PQ.forEach((q,i)=>{if(S.ans[i]===true)p+=q.pts});$('#score').textContent=`${p} / 60 points`}
+function score(){let p=0;PQ.forEach((q,i)=>{if(S.ans[i]===true)p+=q.pts});$('#score').textContent=`${p} / 96 points`}
 function nums(){$('#qnums').innerHTML=PQ.map((q,i)=>`<button class="${i===cur?'cur':''} ${S.ans[i]===true?'r':S.ans[i]===false?'x':''}" data-i="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join('');
   $('#qnums').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;showQ()})}
 function stat(c,ok){const t=S.stat[c]||(S.stat[c]={t:0,r:0});t.t++;if(ok)t.r++;save()}
@@ -986,7 +1070,7 @@ const now=new Date(),day=new Date(2027,2,18),today=new Date(now.getFullYear(),no
 const dd=Math.round((day-today)/864e5);$('#days').textContent=dd>0?dd:'Today!';if(dd<=0)$('#daysl').textContent='Contest day is here. Good luck!';
 window.addEventListener('hashchange',route);
 if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
-const start=d=>{if(d&&typeof d==='object'&&d.ans)S=Object.assign(S,d);route();syncNow()};
+const start=d=>{if(d&&typeof d==='object'&&d.ans)S=mig(Object.assign(S,d));route();syncNow()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 }
 </script>
