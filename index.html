@@ -70,7 +70,9 @@ button:active{transform:translateY(2px);box-shadow:none}
 .d3{background:light-dark(#dcf5e6,#17301f)}
 .sync{margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--soft)}
 .sync .dot{width:10px;height:10px;border-radius:50%;background:#c9bfae;display:inline-block}.sync .dot.on{background:var(--ok)}
-.syncbox{text-align:left}.syncbox h2{margin-top:0}.code{font:700 21px Fredoka,monospace;letter-spacing:.04em;white-space:nowrap;overflow-x:auto;background:#fff;color:#1f1c2b;border-radius:14px;padding:10px 14px;text-align:center;margin:10px 0;user-select:all}
+.syncbox{text-align:left}.syncbox h2{margin-top:0}.qrbox{background:#fff;border-radius:14px;padding:8px;width:min(240px,70vw);margin:10px auto}.qrbox svg{display:block;width:100%;height:auto}
+.scanbox{border-radius:14px;overflow:hidden;background:#000;width:min(360px,80vw);margin:8px auto;aspect-ratio:1}.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.code{font:700 21px Fredoka,monospace;letter-spacing:.04em;white-space:nowrap;overflow-x:auto;background:#fff;color:#1f1c2b;border-radius:14px;padding:10px 14px;text-align:center;margin:10px 0;user-select:all}
 .syncbox input{font:600 20px Fredoka,monospace;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:2px solid #c9bfae;text-transform:uppercase;margin:8px 0}
 .syncbox .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.syncbox .err{color:var(--no);font-weight:700}
 .focus{margin-top:14px}.focus p{margin:6px 0;line-height:1.5}.lv{display:inline-block;font:600 14px Fredoka,sans-serif;border-radius:10px;padding:2px 10px;margin-right:6px}.lv.tr{background:#ffd6e4;color:#a3164a}.lv.gt{background:#cdf3dc;color:#13803f}
@@ -192,7 +194,13 @@ button:active{transform:translateY(2px);box-shadow:none}
 .cf{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 2.8s linear forwards;z-index:1}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
 .w.clue{background:var(--sun);color:#1f1c2b;padding:0 4px}
-.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(92vw,560px);background:#1f1c2b;color:#fff;border-radius:16px;padding:12px 16px;font-size:16px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+body{padding-bottom:84px}
+#ink{position:absolute;left:0;top:0;z-index:40;pointer-events:none}#ink.on{pointer-events:auto;touch-action:none;cursor:crosshair}
+#inkbar{position:fixed;left:12px;bottom:12px;z-index:45;display:flex;align-items:center;gap:6px;background:rgba(31,28,43,.92);border-radius:18px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#inkbar button{min-height:46px;padding:4px 12px;background:#fff;color:#1f1c2b;font:600 17px Fredoka,sans-serif;display:flex;align-items:center;gap:6px}
+#inkbar #inkt.on{background:var(--sun)}#inktools{display:flex;gap:6px}#inktools[hidden]{display:none}
+#inkbar .ic{width:46px;padding:0;border-radius:50%;border:4px solid #fff}#inkbar .ic.on{border-color:var(--sun);transform:scale(1.1)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);width:min(92vw,560px);background:#1f1c2b;color:#fff;border-radius:16px;padding:12px 16px;font-size:16px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 @media(max-width:1140px){.brand span{display:none}}
 @media(max-width:860px){.hero,.lab{grid-template-columns:minmax(0,1fr)}.scene{aspect-ratio:2/1}.doors{grid-template-columns:minmax(0,1fr);gap:12px}.door{padding:14px 18px}.door{min-height:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center}.door svg{margin:0}}
 @media(max-width:600px){.bdg small{display:none}.bdg strong{font-size:14px}.shelf{gap:6px}.brand{font-size:19px}.brand svg{width:36px;height:36px}.nav{gap:2px;order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;justify-content:space-between}.nav a{padding:6px 9px;font-size:15px;min-height:40px;white-space:nowrap}.qhead{flex-wrap:wrap}.qhead .score{font-size:16px}.voice button{min-height:36px}.qt{font-size:21px}.readable{font-size:20px}}
@@ -231,6 +239,9 @@ button:active{transform:translateY(2px);box-shadow:none}
   </g>
 </defs></svg>
 
+<canvas id="ink" aria-hidden="true"></canvas>
+<div id="inkbar"><button id="inkt" aria-label="Pencil"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 20l1.2-4.6L16.5 4.1a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L8.6 18.8z" fill="#ffc21a" stroke="#1f1c2b" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 20l1.2-4.6 3.4 3.4z" fill="#1f1c2b"/></svg><span>Draw</span></button>
+ <span id="inktools" hidden><button class="ic" data-c="#e0263c" aria-label="Red"></button><button class="ic" data-c="#1f7fc4" aria-label="Blue"></button><button class="ic" data-c="#1fae5b" aria-label="Green"></button><button id="inkundo">Undo</button><button id="inkclr">Clear</button></span></div>
 <div id="toast" class="toast" role="status" hidden>No sound? Turn the volume up, and make sure the iPad is not on mute (swipe down from the top right corner and check the bell). Then tap Read to me again.</div>
 <div id="syncdlg" class="party" hidden><div class="pbox syncbox"><h2>Sync between iPads</h2><div id="syncbody"></div><button id="syncclose">Close</button></div></div>
 <div id="party" class="party" hidden><div class="pbox"><div id="pbadge"></div><h2 id="ptitle"></h2><p id="ptext"></p><button class="go" id="pclose">Hooray!</button></div></div>
@@ -589,7 +600,7 @@ function showLab(i){stopT();if(!LABS[i])i=0;S.lab=i;save();const L=LABS[i];
   $('#labsay').onclick=()=>readOut($('#labintro'),L.intro);
   L.run();showLv(i);
 }
-function showLv(i){const L=LABS[i],qs=[...(LQ[L.name]||[]),L.q],lv=Math.min(LVL[i]||0,qs.length-1),q=qs[lv],el=$('#labq');
+function showLv(i){inkClear();const L=LABS[i],qs=[...(LQ[L.name]||[]),L.q],lv=Math.min(LVL[i]||0,qs.length-1),q=qs[lv],el=$('#labq');
   q.id='L'+i+(lv<qs.length-1?'abc'[lv]:'');mcq(el,q);
   el.querySelector('.pts').textContent=qs.length>1?LVN[3-qs.length+lv]:'Try it';
   el.insertAdjacentHTML('afterbegin',`<div class="chips sub lvbar">${qs.map((_,j)=>`<button class="${j===lv?'on':''}" data-l="${j}">${j+1} ${LVN[3-qs.length+j]}</button>`).join('')}</div>`);
@@ -637,7 +648,7 @@ const HUNT=[
  {t:'Sam is the third kid from the left. Which kid is Sam?',c:['third','left'],fig:grid([['L:A:blue','L:B:pink','L:C:green','L:D:orange','L:E:purple']],{r:20}),o:['A','B','C','D','E'],a:2,w:'Start on the left and count: first A, second B, third C.'},
  {t:'Which box does not have a red shape?',c:['not'],o:[box([R('red'),'s:blue']),box(['t:red',R('green')]),box(['s:blue','st:red']),box([R('green'),'t:red']),box(['s:blue',R('green')])],a:4,w:'Box E has blue and green. There is no red, so it does not have a red shape.'}
 ];
-function showHunt(){
+function showHunt(){inkClear();
   const i=S.hunt,H=HUNT[i],tx=$('#hunttext');
   $('#huntn').textContent=`Question ${i+1} of ${HUNT.length}`;
   tx.innerHTML=wordsHTML(H.t);
@@ -1030,7 +1041,7 @@ const STEPS=['Listen','Question','Numbers','Picture','Answer'];
 let SQ=null,sStep=0,sFrame=0,sFound=new Set();
 const sents=q=>q.story.map((t,i)=>`<span class="sent" data-s="${i}">${t.split(' ').map(w=>/^\d+$/.test(w.replace(/[.,?]/g,''))?`<span class="num">${w}</span>`:w).join(' ')}</span>`).join(' ');
 const sRows=f=>`<div class="srows">${f.rows.map((r,ri)=>`<div class="srow${f.grp?' grp':''}">${f.lab?`<b>${f.lab[ri]}</b>`:''}<span>${r.map(t=>{const c=t[0]==='x'?'x':t[0]==='n'?'n':t[0]==='h'?'h':'';return`<i class="${c}">${c?t.slice(1):t}</i>`}).join('')}</span></div>`).join('')}</div>`;
-function newStory(){const k=S.sk=((S.sk||0)+1)%SGEN.length;SQ=SGEN[k]();sStep=0;sFrame=0;sFound=new Set();save();showStory()}
+function newStory(){inkClear();const k=S.sk=((S.sk||0)+1)%SGEN.length;SQ=SGEN[k]();sStep=0;sFrame=0;sFound=new Set();save();showStory()}
 function showStory(){if(!SQ){newStory();return}const q=SQ,el=$('#pq'),nums=q.story.join(' ').match(/\d+/g)||[];
   el.innerHTML=`<div class="qhead"><span class="pts">Story steps</span><button class="say" id="ssay">Read to me</button></div>
   <div class="steps">${STEPS.map((t,i)=>`<span class="${i<sStep?'done':i===sStep?'now':''}">${i+1} ${t}</span>`).join('')}</div>
@@ -1068,7 +1079,7 @@ function mcats(){const c=S.mcat||'All';$('#mcats').innerHTML=['All',...CATS].map
   $('#mcats').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.mcat=b.dataset.c;save();mcats();if(gq&&(S.mcat==='All'||gq.cat===S.mcat))return;nextGen();showQ()})}
 $('#mstory').onclick=()=>setMode('story');$('#mset').onclick=()=>setMode('set');$('#mmix').onclick=()=>setMode('mix');
 const STIP='1. Listen to the whole story. 2. Find the question. 3. Find the numbers. 4. Make a picture. 5. Then choose the answer.';
-function showQ(){if(mode==='story'){$('#score').textContent='Story steps';$('#tip').innerHTML='<ol class="stips">'+STIP.split(/\d\. /).slice(1).map(t=>`<li>${wordsHTML(t.trim())}</li>`).join('')+'</ol>';$('#pnext').textContent='New story';showStory();return}
+function showQ(){if(mode!=='story')inkClear();if(mode==='story'){$('#score').textContent='Story steps';$('#tip').innerHTML='<ol class="stips">'+STIP.split(/\d\. /).slice(1).map(t=>`<li>${wordsHTML(t.trim())}</li>`).join('')+'</ol>';$('#pnext').textContent='New story';showStory();return}
   $('#pnext').textContent='Next question';
   if(mode==='mix'){const q=gq||nextGen();$('#score').textContent='Smart mix';mcq($('#pq'),q,ok=>{stat(q.cat,ok);kNote(q.kind,ok,q.retry)});$('#pq .pts').textContent=q.retry?`${q.pts} points · one more try at this kind`:`${q.pts} points`;$('#tip').innerHTML=wordsHTML(q.tip);return}
   const q=PQ[cur];q.id='P'+cur;nums();score();
@@ -1106,28 +1117,61 @@ function syncPush(){try{if(!FAM)return}catch(e){return}clearTimeout(syncT);syncT
 function refreshAfterSync(){pill();if($('#v-home').classList.contains('on')){prog();shelf()}syncBar()}
 const ago=t=>{if(!t)return 'not yet';const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 function syncBar(){const n=Object.keys(OTH).length;$('#syncbar').innerHTML=FAM?`<span class="dot ${syncErr?'':'on'}"></span><span>Sync is on${n?` with ${n} other device${n>1?'s':''}`:''}. ${syncErr?'Waiting for internet.':'Last sync '+ago(lastSync)+'.'}</span><button id="syncopen">Sync settings</button>`:`<span class="dot"></span><span>Progress is saved on this iPad only.</span><button id="syncopen">Sync between iPads</button>`;$('#syncopen').onclick=syncDialog}
-function syncDialog(view){const B=$('#syncbody');$('#syncdlg').hidden=false;
-  if(FAM&&view!=='join'){B.innerHTML=`<p>This iPad syncs with the family code:</p><div class="code">${esc(FAMLBL)}</div><p>To add another iPad, open Kangaroo Math there, tap <b>Sync between iPads</b>, then <b>Enter a code</b>, and type this code.</p><div class="row"><button class="go" id="snow">Sync now</button><button id="soff">Stop syncing on this iPad</button></div><p class="note" id="smsg"></p>`;
+const loadJS=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`)&&window[src.includes('jsQR')?'jsQR':'qrcode'])return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+const joinURL=()=>location.origin+location.pathname+'#join='+encodeURIComponent(FAMLBL);
+let camStream=null;const camStop=()=>{if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}};
+async function doJoin(raw,M){const rc=normCode(raw),oc=rc?null:ownCode(raw);
+  if(!rc&&!oc){M.className='err';M.textContent='A code needs at least 8 letters or numbers.';return}
+  M.className='note';M.textContent='Looking for the other iPad...';try{const id=rc||await famIdFor(oc),o=await syncPull(id);
+    if(rc&&!Object.keys(o).length){M.className='err';M.textContent='No iPad uses this code yet. Check the code, or make a new one.';return}
+    setFam(id,rc||raw.trim());OTH=o;LS('mkOth',JSON.stringify(o));await syncNow();syncDialog('joined')}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}}
+function codeFrom(t){t=String(t).trim();const m=/[#&?]join=([^&]+)/.exec(t);return m?decodeURIComponent(m[1]):t}
+function syncDialog(view){const B=$('#syncbody');$('#syncdlg').hidden=false;camStop();
+  if(view==='scan'){B.innerHTML=`<p>Point the camera at the QR code on the other iPad.</p><div class="scanbox"><video id="svid" playsinline muted autoplay></video></div><div class="row"><button id="sback">Back</button></div><p id="smsg" class="note">Starting the camera...</p>`;
+    $('#sback').onclick=()=>syncDialog(FAM?undefined:'join');const M=$('#smsg'),V=$('#svid'),C=document.createElement('canvas'),X=C.getContext('2d',{willReadFrequently:true});
+    (async()=>{try{await loadJS('lib/jsQR.js');camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});V.srcObject=camStream;await V.play();M.textContent='Looking for a code...';
+      const tick=()=>{if(!camStream||!document.body.contains(V))return;if(V.videoWidth){const w=Math.min(640,V.videoWidth),h=Math.round(V.videoHeight*w/V.videoWidth);C.width=w;C.height=h;X.drawImage(V,0,0,w,h);
+        const r=jsQR(X.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(r&&r.data){camStop();say('Got it!');B.innerHTML='<p id="smsg" class="note"></p>';doJoin(codeFrom(r.data),$('#smsg'));return}}requestAnimationFrame(tick)};tick()}
+     catch(e){camStop();M.className='err';M.textContent='The camera did not start. Allow the camera for this app, or type the code instead.'}})();return}
+  if(view==='joined'){B.innerHTML=`<p class="ok">This iPad is now synced. Stars and practice from both iPads are added together.</p><div class="row"><button class="go" id="sdone">Done</button></div>`;$('#sdone').onclick=()=>{$('#syncdlg').hidden=true};return}
+  if(FAM&&view!=='join'){B.innerHTML=`<p>This iPad syncs with the family code:</p><div class="code">${esc(FAMLBL)}</div><div class="qrbox" id="sqr"></div><p>To add another iPad: open Kangaroo Math there, tap <b>Sync between iPads</b>, then <b>Scan a QR code</b> and point it at this code. You can also type the code.</p><div class="row"><button class="go" id="snow">Sync now</button><button id="soff">Stop syncing on this iPad</button></div><p class="note" id="smsg"></p>`;
+    loadJS('lib/qrcode.js').then(()=>{const q=qrcode(0,'M');q.addData(joinURL());q.make();$('#sqr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}).catch(()=>{});
     $('#snow').onclick=async()=>{$('#smsg').textContent='Syncing...';await syncNow();$('#smsg').textContent=syncErr?'Could not reach the internet. It will try again later.':'Done. '+Object.keys(OTH).length+' other device(s).'};
     $('#soff').onclick=()=>{FAM=null;FAMLBL='';LS('mkFam',null);LS('mkFamLbl',null);OTH={};LS('mkOth',null);refreshAfterSync();syncDialog()};return}
-  if(view==='join'){B.innerHTML=`<p>Type the family code from the other iPad. You can also make up your own code with at least 8 letters or numbers. Use the same code on every iPad.</p><input id="sin" placeholder="family code" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button class="go" id="sjoin">Join</button><button id="sback">Back</button></div><p id="smsg"></p>`;
-    $('#sback').onclick=()=>syncDialog();
-    $('#sjoin').onclick=async()=>{const raw=$('#sin').value,rc=normCode(raw),oc=rc?null:ownCode(raw),M=$('#smsg');
-      if(!rc&&!oc){M.className='err';M.textContent='A code needs at least 8 letters or numbers.';return}
-      M.className='note';M.textContent='Looking for the other iPad...';try{const id=rc||await famIdFor(oc),o=await syncPull(id);
-        if(rc&&!Object.keys(o).length){M.className='err';M.textContent='No iPad uses this code yet. Check the code, or make a new one.';return}
-        setFam(id,rc||raw.trim());OTH=o;LS('mkOth',JSON.stringify(o));await syncNow();syncDialog()}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}};return}
-  B.innerHTML=`<p>Sync keeps stars, badges and practice the same on every iPad. Each iPad keeps working without internet and catches up later.</p><div class="row"><button class="go" id="smake">Make a family code</button><button class="go" id="senter">Enter a code</button></div><p class="note">Make a code on the first iPad, or choose Enter a code and type your own. Use the same code on every iPad. No name or email is saved.</p><p id="smsg"></p>`;
-  $('#senter').onclick=()=>syncDialog('join');
+  if(view==='join'||view&&view.pre){B.innerHTML=`<p>Type the family code from the other iPad. You can also make up your own code with at least 8 letters or numbers. Use the same code on every iPad.</p><input id="sin" placeholder="family code" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button class="go" id="sjoin">Join</button><button class="go" id="sscan2">Scan a QR code</button><button id="sback">Back</button></div><p id="smsg"></p>`;
+    $('#sback').onclick=()=>syncDialog();$('#sscan2').onclick=()=>syncDialog('scan');if(view.pre){$('#sin').value=view.pre}
+    $('#sjoin').onclick=()=>doJoin($('#sin').value,$('#smsg'));return}
+  B.innerHTML=`<p>Sync keeps stars, badges and practice the same on every iPad. Each iPad keeps working without internet and catches up later.</p><div class="row"><button class="go" id="smake">Make a family code</button><button class="go" id="sscan">Scan a QR code</button><button class="go" id="senter">Enter a code</button></div><p class="note">Make a code on the first iPad, or choose Enter a code and type your own. Use the same code on every iPad. No name or email is saved.</p><p id="smsg"></p>`;
+  $('#senter').onclick=()=>syncDialog('join');$('#sscan').onclick=()=>syncDialog('scan');
   $('#smake').onclick=async()=>{const c=newCode(),M=$('#smsg');M.className='note';M.textContent='Making the code...';try{await syncPut(c);setFam(c,c);await syncNow();syncDialog()}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}}}
-$('#syncclose').onclick=()=>{$('#syncdlg').hidden=true};
+$('#syncclose').onclick=()=>{camStop();$('#syncdlg').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
 window.addEventListener('online',syncNow);setInterval(()=>{if(document.visibilityState==='visible')syncNow()},60000);
 
 /* ---------- routing ---------- */
 const VIEWS=['home','learn','word-detective','practice'];
 let built={};
-function route(){let h=location.hash.slice(1);if(h==='shape-lab')h='learn';const v=VIEWS.includes(h)?h:'home';stopT();
+/* ---------- DRAW: a pencil layer over the whole page (finger or Apple Pencil) ---------- */
+const INK=$('#ink'),IX=INK.getContext('2d');let inkOn=false,inkCol='#e0263c',strokes=[],cur2=null,penSeen=false;
+function inkSize(){const W=document.documentElement.scrollWidth,H=Math.max(document.documentElement.scrollHeight,innerHeight),r=devicePixelRatio||1;
+  if(INK.width!==Math.round(W*r)||INK.height!==Math.round(H*r)){INK.width=Math.round(W*r);INK.height=Math.round(H*r);INK.style.width=W+'px';INK.style.height=H+'px'}inkDraw()}
+function inkDraw(){const r=devicePixelRatio||1;IX.setTransform(r,0,0,r,0,0);IX.clearRect(0,0,INK.width,INK.height);IX.lineCap=IX.lineJoin='round';
+  strokes.forEach(st=>{IX.strokeStyle=st.c;IX.lineWidth=st.w;IX.beginPath();const p=st.p;IX.moveTo(p[0][0],p[0][1]);
+    if(p.length===1)IX.lineTo(p[0][0]+.1,p[0][1]);for(let i=1;i<p.length-1;i++)IX.quadraticCurveTo(p[i][0],p[i][1],(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2);if(p.length>1)IX.lineTo(p[p.length-1][0],p[p.length-1][1]);IX.stroke()})}
+const inkPt=e=>{const b=INK.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+INK.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')penSeen=true;else if(penSeen&&e.pointerType==='touch')return; /* palm: once a Pencil is used, ignore fingers */
+  INK.setPointerCapture(e.pointerId);cur2={c:inkCol,w:e.pointerType==='pen'?4:5,p:[inkPt(e)],id:e.pointerId};strokes.push(cur2);inkDraw()});
+INK.addEventListener('pointermove',e=>{if(!cur2||e.pointerId!==cur2.id)return;(e.getCoalescedEvents?e.getCoalescedEvents():[e]).forEach(v=>cur2.p.push(inkPt(v)));inkDraw()});
+['pointerup','pointercancel'].forEach(t=>INK.addEventListener(t,()=>cur2=null));
+function inkMode(on){inkOn=on;INK.classList.toggle('on',on);$('#inkt').classList.toggle('on',on);$('#inkt span').textContent=on?'Done':'Draw';$('#inktools').hidden=!on;if(on)inkSize()}
+function inkClear(){strokes=[];cur2=null;inkDraw()}
+$('#inkt').onclick=()=>inkMode(!inkOn);
+document.querySelectorAll('#inkbar .ic').forEach(b=>{b.style.background=b.dataset.c;b.onclick=()=>{inkCol=b.dataset.c;document.querySelectorAll('#inkbar .ic').forEach(x=>x.classList.toggle('on',x===b))}});
+document.querySelector('#inkbar .ic').classList.add('on');
+$('#inkundo').onclick=()=>{strokes.pop();inkDraw()};$('#inkclr').onclick=inkClear;
+addEventListener('resize',()=>{if(strokes.length||inkOn)inkSize()});
+new ResizeObserver(()=>{if(strokes.length||inkOn)inkSize()}).observe(document.body);
+function route(){let h=location.hash.slice(1);if(h.startsWith('join=')){const c=codeFrom('#'+h);history.replaceState(null,'',location.pathname+location.search+'#home');h='home';setTimeout(()=>{if(FAM&&FAMLBL.toLowerCase().replace(/[^0-9a-z]/g,'')===c.toLowerCase().replace(/[^0-9a-z]/g,''))syncDialog();else{syncDialog({pre:c});doJoin(c,$('#smsg'))}},300)}if(h==='shape-lab')h='learn';const v=VIEWS.includes(h)?h:'home';stopT();inkClear();inkMode(false);
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   if(syn)syn.cancel();
