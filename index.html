@@ -105,8 +105,9 @@ button:active{transform:translateY(2px);box-shadow:none}
 .em.flyout{animation:flyout 1.6s forwards}.em.flyin{animation:flyin 1.6s both}
 @keyframes flyout{to{transform:translate(60px,-90px);opacity:0}}@keyframes flyin{from{transform:translate(60px,-90px);opacity:0}}
 .pan{display:inline-block;margin:8px 16px;vertical-align:bottom}.plate{min-height:52px}.beam{height:10px;background:#a7a39b;border-radius:6px;width:180px;margin:0 auto}
-.kg{font:700 20px Fredoka,sans-serif;margin-top:4px}.em.glow{background:var(--sun);border-radius:50%;animation:pop .6s}
+.kg{font:700 26px Fredoka,sans-serif;margin-top:4px}.em.glow{background:var(--sun);border-radius:50%;animation:pop .6s}
 .ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.stage .big{font:700 24px Fredoka,sans-serif;margin:10px 0 0;text-align:center}
 .ctrls .big{font:700 24px Fredoka,sans-serif;margin-left:auto;white-space:nowrap}
 /* text a child reads: bigger and roomier */
 .readable{font-size:22px;line-height:1.6;font-weight:600}
@@ -783,10 +784,10 @@ function fanTri(n,w,hl){const A=[150,14],xs=[...Array(n+2)].map((_,i)=>20+260*i/
   return `<svg viewBox="0 0 300 228" width="${w}">${s}${hl||''}</svg>`}
 function tris(n){const xs=[...Array(n+2)].map((_,i)=>20+260*i/(n+1)),t=[];for(let d=1;d<n+2;d++)for(let i=0;i+d<n+2;i++)t.push([xs[i],xs[i+d],d]);return t}
 const SCOL={red:'#f0433a',blue:'#3fa9f5',green:'#1fae5b',gold:'#ffc21a',purple:'#9b5de5'};
-function beadSVG(seq,unit,extra){let s=`<line x1="4" y1="30" x2="${seq.length*30+40}" y2="30" stroke="#1f1c2b" stroke-width="2"/>`;
+function beadSVG(seq,unit,extra,sc=1){let s=`<line x1="4" y1="30" x2="${seq.length*30+40}" y2="30" stroke="#1f1c2b" stroke-width="2"/>`;
   seq.forEach((c,i)=>{s+=c==='?'?`<circle cx="${22+i*30}" cy="30" r="12" fill="#fff" stroke="#1f1c2b" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${22+i*30}" y="36" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="16">?</text>`:`<circle class="${extra&&i===seq.length-1?'popin':''}" cx="${22+i*30}" cy="30" r="12" fill="${SCOL[c]}" stroke="#1f1c2b" stroke-width="2"/>`});
-  if(unit)s+=`<path d="M10 50V56H${10+unit*30}V50" fill="none" stroke="#ff8a1f" stroke-width="3"/><text x="${10+unit*15}" y="72" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="13" fill="#e0690b">repeats</text>`;
-  return `<svg viewBox="0 0 ${Math.max(seq.length,6)*30+44} 78" width="${Math.max(seq.length,6)*30+44}">${s}</svg>`}
+  if(unit)s+=`<path d="M10 50V56H${10+unit*30}V50" fill="none" stroke="#ff8a1f" stroke-width="3"/><text x="${10+unit*15}" y="78" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="19" fill="#e0690b">repeats</text>`;
+  return `<svg viewBox="0 0 ${Math.max(seq.length,6)*30+44} 86" width="${(Math.max(seq.length,6)*30+44)*sc}">${s}</svg>`}
 const MG=[['c:red','s:blue','t:green','st:gold'],['m:purple','c:blue','s:pink','t:gold'],['st:green','t:red','c:gold','s:green'],['s:gold','st:blue','m:red','c:green']];
 const MD={'→':[1,0],'←':[-1,0],'↑':[0,-1],'↓':[0,1]};
 function mazeSVG(start,u,ring){let s='';MG.forEach((row,y)=>row.forEach((t,x)=>{s+=`<rect x="${x*u}" y="${y*u}" width="${u}" height="${u}" fill="#fff" stroke="#d9d2c5" stroke-width="2"/>`+shape(t.split(':')[0],x*u+u/2,y*u+u/2,u*.3,t.split(':')[1])}));
@@ -812,8 +813,8 @@ LABS.push(
 {name:'Balance',cat:'Logic',intro:'On a scale, the heavier side goes down. Tap Next to see each scale. Then we line the toys up from heaviest to lightest.',
  run(){let k=0;const T=['c:red','s:blue','st:gold'];
   const draw=()=>{let s='';if(k>=1)s+=saw('c:red','s:blue',true,0,0);if(k>=2)s+=saw('st:gold','s:blue',false,175,0);
-   if(k>=3){s+=`<text x="10" y="128" font-family="Fredoka" font-weight="600" font-size="14" fill="#1f1c2b">heaviest</text><text x="320" y="128" text-anchor="end" font-family="Fredoka" font-weight="600" font-size="14" fill="#1f1c2b">lightest</text>`;T.forEach((t,i)=>s+=`<g class="popin" style="animation-delay:${i*400}ms">${shape(t.split(':')[0],60+i*105,160,20,t.split(':')[1])}</g>`)}
-   if(!k)s+=`<text x="165" y="100" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="16" fill="#1f1c2b">Tap Next to start</text>`;
+   if(k>=3){s+=`<text x="60" y="128" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="22" fill="#1f1c2b">heaviest</text><text x="270" y="128" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="22" fill="#1f1c2b">lightest</text><path d="M110 122H222" stroke="#a7a39b" stroke-width="4" stroke-dasharray="6 6"/><path d="M216 115L226 122L216 129" fill="none" stroke="#a7a39b" stroke-width="4"/>`;T.forEach((t,i)=>s+=`<g class="popin" style="animation-delay:${i*400}ms">${shape(t.split(':')[0],60+i*105,160,20,t.split(':')[1])}</g>`)}
+   if(!k)s+=`<text x="165" y="100" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="24" fill="#1f1c2b">Tap Next to start</text>`;
    st.innerHTML=`<svg viewBox="0 0 330 190" width="400">${s}</svg>`};
   ct.innerHTML='<button class="go" id="bn">Next</button><button id="b0">Start over</button>';
   const msg=['','The red circle goes down. It is heavier than the blue square.','The blue square goes down. It is heavier than the yellow star.','So the red circle is the heaviest. The yellow star is the lightest.'];
@@ -830,7 +831,7 @@ LABS.push(
   why:'Boxes A and C have a square. Boxes B, C and D have a triangle. Only box E has no squares and no triangles.'}},
 {name:'Bead patterns',cat:'Patterns and codes',intro:'A pattern repeats again and again. Find the part that repeats. Then tap Add bead to see what comes next.',
  run(){const P=[['red','blue'],['red','red','blue'],['red','blue','green']];let p=0,m=4;
-  const draw=(pop)=>{const u=P[p],seq=[...Array(m)].map((_,i)=>u[i%u.length]);st.innerHTML=beadSVG(seq,u.length,pop)};
+  const draw=(pop)=>{const u=P[p],seq=[...Array(m)].map((_,i)=>u[i%u.length]);st.innerHTML=beadSVG(seq,u.length,pop,1.7)};
   ct.innerHTML=P.map((u,i)=>`<button data-p="${i}">${u.map(c=>c[0].toUpperCase()).join(' ')}</button>`).join('')+'<button class="go" id="ab">Add bead</button><button id="a0">Start over</button>';
   ct.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{p=+b.dataset.p;m=P[p].length*2;draw();say(P[p].join(', ')+'. Then again.')});
   $('#ab').onclick=()=>{if(m<11){m++;draw(true);say(P[p][(m-1)%P[p].length])}else say('The string is full. Tap Start over.')};$('#a0').onclick=()=>{m=P[p].length*2;draw()};m=4;draw()},
@@ -843,9 +844,9 @@ LABS.push(
   $('#sw').onclick=()=>{if(k<2){k++;draw();say(k===1?'1 melon becomes 3 pears.':'Each pear becomes 2 apples. 2, 4, 6. The melon is worth 6 apples.')}};$('#s0').onclick=()=>{k=0;draw()};draw()},
  q:{text:'At a shop, 1 pear is worth 3 apples. 1 melon is worth 2 pears. How many apples is 1 melon worth?',opts:['2','3','5','6','8'],ans:3,why:'1 melon is 2 pears. Each pear is 3 apples. 3 + 3 = 6 apples.'}},
 {name:'In a line',cat:'Position and time',intro:'The kangaroo stands in a line of 9. The front of the line is on the left. Move the kangaroo, then tap Count.',
- run(){const n=9;let k=4;const draw=(f,b)=>{let s=`<text x="14" y="24" font-family="Fredoka" font-weight="700" font-size="15" fill="#e0690b">◀ front</text>`;
+ run(){const n=9;let k=4;const draw=(f,b)=>{let s=`<text x="8" y="26" font-family="Fredoka" font-weight="700" font-size="22" fill="#e0690b">◀ front</text>`;
    for(let i=1;i<=n;i++){const x=10+(i-1)*36;if(i===k)s+=`<svg x="${x-2}" y="34" width="40" height="44" viewBox="0 0 200 200"><use href="#roo"/></svg>`;else s+=`<circle cx="${x+18}" cy="56" r="14" fill="${i<k&&f>=i?'#3fa9f5':i>k&&b>=i?'#1fae5b':'#d9d2c5'}"/>`;
-    s+=`<text x="${x+18}" y="100" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="13" fill="#1f1c2b">${i}</text>`}
+    s+=`<text x="${x+18}" y="102" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="18" fill="#1f1c2b">${i}</text>`}
    st.innerHTML=`<svg viewBox="0 0 340 110" width="420">${s}</svg><p class="big" id="lc">${ord(k)} from the front</p>`};
   ct.innerHTML='<button id="lf">◀ Forward</button><button id="lb">Back ▶</button><button class="go" id="lcn">Count</button>';
   $('#lf').onclick=()=>{stopT();k=Math.max(1,k-1);draw(0,0)};$('#lb').onclick=()=>{stopT();k=Math.min(n,k+1);draw(0,0)};
