@@ -902,9 +902,13 @@ const FB='https://firestore.googleapis.com/v1/projects/kangaroo-math-91ea9/datab
 const AL='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
 let DEV=LS('mkDev');if(!DEV){DEV=[...Array(12)].map(()=>AL[Math.floor(Math.random()*AL.length)]).join('');LS('mkDev',DEV)}
-let FAM=LS('mkFam')||null,syncT=0,lastSync=+(LS('mkSyncAt')||0),syncErr=false;
+let FAM=LS('mkFam')||null,FAMLBL=LS('mkFamLbl')||LS('mkFam')||'',syncT=0,lastSync=+(LS('mkSyncAt')||0),syncErr=false;
 const newCode=()=>'roo-'+[0,1,2,3].map(()=>[...Array(4)].map(()=>AL[Math.floor(Math.random()*AL.length)]).join('')).join('-');
-const normCode=t=>{let c=String(t).toUpperCase().replace(/[^0-9A-Z]/g,'');if(c.startsWith('ROO'))c=c.slice(3);return c.length===16?'roo-'+c.match(/.{4}/g).join('-'):null};
+/* own code: any 8+ letters or numbers; only a scrambled (SHA-256) form goes to the cloud */
+const ownCode=t=>{const c=String(t).toLowerCase().replace(/[^0-9a-z]/g,'');return c.length>=8?c:null};
+const famIdFor=async c=>{const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kangaroo-math:'+c));return 'c-'+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')};
+const setFam=(id,lbl)=>{FAM=id;FAMLBL=lbl;LS('mkFam',id);LS('mkFamLbl',lbl)};
+const normCode=t=>{let c=String(t).toUpperCase().replace(/[^0-9A-Z]/g,'');if(!c.startsWith('ROO'))return null;c=c.slice(3);return c.length===16?'roo-'+c.match(/.{4}/g).join('-'):null};
 async function syncPull(fam=FAM){const r=await fetch(`${FB}/families/${fam}/devices?pageSize=50&key=${FK}`);if(!r.ok)throw new Error('pull '+r.status);const j=await r.json(),o={};
   (j.documents||[]).forEach(d=>{const id=d.name.split('/').pop();if(id===DEV)return;try{o[id]=JSON.parse(d.fields.s.stringValue)}catch(e){}});return o}
 async function syncPut(fam=FAM){const r=await fetch(`${FB}/families/${fam}/devices/${DEV}?key=${FK}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{s:{stringValue:JSON.stringify(S)},t:{integerValue:String(Date.now())}}})});if(!r.ok)throw new Error('push '+r.status)}
@@ -914,17 +918,19 @@ function refreshAfterSync(){pill();if($('#v-home').classList.contains('on')){pro
 const ago=t=>{if(!t)return 'not yet';const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
 function syncBar(){const n=Object.keys(OTH).length;$('#syncbar').innerHTML=FAM?`<span class="dot ${syncErr?'':'on'}"></span><span>Sync is on${n?` with ${n} other device${n>1?'s':''}`:''}. ${syncErr?'Waiting for internet.':'Last sync '+ago(lastSync)+'.'}</span><button id="syncopen">Sync settings</button>`:`<span class="dot"></span><span>Progress is saved on this iPad only.</span><button id="syncopen">Sync between iPads</button>`;$('#syncopen').onclick=syncDialog}
 function syncDialog(view){const B=$('#syncbody');$('#syncdlg').hidden=false;
-  if(FAM&&view!=='join'){B.innerHTML=`<p>This iPad syncs with the family code:</p><div class="code">${FAM}</div><p>To add another iPad, open Kangaroo Math there, tap <b>Sync between iPads</b>, then <b>Enter a code</b>, and type this code.</p><div class="row"><button class="go" id="snow">Sync now</button><button id="soff">Stop syncing on this iPad</button></div><p class="note" id="smsg"></p>`;
+  if(FAM&&view!=='join'){B.innerHTML=`<p>This iPad syncs with the family code:</p><div class="code">${esc(FAMLBL)}</div><p>To add another iPad, open Kangaroo Math there, tap <b>Sync between iPads</b>, then <b>Enter a code</b>, and type this code.</p><div class="row"><button class="go" id="snow">Sync now</button><button id="soff">Stop syncing on this iPad</button></div><p class="note" id="smsg"></p>`;
     $('#snow').onclick=async()=>{$('#smsg').textContent='Syncing...';await syncNow();$('#smsg').textContent=syncErr?'Could not reach the internet. It will try again later.':'Done. '+Object.keys(OTH).length+' other device(s).'};
-    $('#soff').onclick=()=>{FAM=null;LS('mkFam',null);OTH={};LS('mkOth',null);refreshAfterSync();syncDialog()};return}
-  if(view==='join'){B.innerHTML=`<p>Type the family code from the other iPad:</p><input id="sin" placeholder="roo-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button class="go" id="sjoin">Join</button><button id="sback">Back</button></div><p id="smsg"></p>`;
+    $('#soff').onclick=()=>{FAM=null;FAMLBL='';LS('mkFam',null);LS('mkFamLbl',null);OTH={};LS('mkOth',null);refreshAfterSync();syncDialog()};return}
+  if(view==='join'){B.innerHTML=`<p>Type the family code from the other iPad. You can also make up your own code with at least 8 letters or numbers. Use the same code on every iPad.</p><input id="sin" placeholder="family code" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button class="go" id="sjoin">Join</button><button id="sback">Back</button></div><p id="smsg"></p>`;
     $('#sback').onclick=()=>syncDialog();
-    $('#sjoin').onclick=async()=>{const c=normCode($('#sin').value),M=$('#smsg');if(!c){M.className='err';M.textContent='The code has 16 letters and numbers after roo. Please check it.';return}
-      M.className='note';M.textContent='Looking for the other iPad...';try{const o=await syncPull(c);if(!Object.keys(o).length){M.className='err';M.textContent='No iPad uses this code yet. Check the code, or make a new one.';return}
-        FAM=c;LS('mkFam',c);OTH=o;LS('mkOth',JSON.stringify(o));await syncNow();syncDialog()}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}};return}
-  B.innerHTML=`<p>Sync keeps stars, badges and practice the same on every iPad. Each iPad keeps working without internet and catches up later.</p><div class="row"><button class="go" id="smake">Make a family code</button><button class="go" id="senter">Enter a code</button></div><p class="note">Make the code on the first iPad. On every other iPad, choose Enter a code. No name or email is saved.</p><p id="smsg"></p>`;
+    $('#sjoin').onclick=async()=>{const raw=$('#sin').value,rc=normCode(raw),oc=rc?null:ownCode(raw),M=$('#smsg');
+      if(!rc&&!oc){M.className='err';M.textContent='A code needs at least 8 letters or numbers.';return}
+      M.className='note';M.textContent='Looking for the other iPad...';try{const id=rc||await famIdFor(oc),o=await syncPull(id);
+        if(rc&&!Object.keys(o).length){M.className='err';M.textContent='No iPad uses this code yet. Check the code, or make a new one.';return}
+        setFam(id,rc||raw.trim());OTH=o;LS('mkOth',JSON.stringify(o));await syncNow();syncDialog()}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}};return}
+  B.innerHTML=`<p>Sync keeps stars, badges and practice the same on every iPad. Each iPad keeps working without internet and catches up later.</p><div class="row"><button class="go" id="smake">Make a family code</button><button class="go" id="senter">Enter a code</button></div><p class="note">Make a code on the first iPad, or choose Enter a code and type your own. Use the same code on every iPad. No name or email is saved.</p><p id="smsg"></p>`;
   $('#senter').onclick=()=>syncDialog('join');
-  $('#smake').onclick=async()=>{const c=newCode(),M=$('#smsg');M.className='note';M.textContent='Making the code...';try{await syncPut(c);FAM=c;LS('mkFam',c);await syncNow();syncDialog()}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}}}
+  $('#smake').onclick=async()=>{const c=newCode(),M=$('#smsg');M.className='note';M.textContent='Making the code...';try{await syncPut(c);setFam(c,c);await syncNow();syncDialog()}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}}}
 $('#syncclose').onclick=()=>{$('#syncdlg').hidden=true};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncNow()});
 window.addEventListener('online',syncNow);setInterval(()=>{if(document.visibilityState==='visible')syncNow()},60000);
