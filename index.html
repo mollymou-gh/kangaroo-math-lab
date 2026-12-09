@@ -38,7 +38,8 @@ button:active{transform:translateY(2px);box-shadow:none}
 .nav a{font:600 17px Fredoka,sans-serif;color:#1f1c2b;text-decoration:none;padding:9px 14px;border-radius:14px;min-height:44px;display:flex;align-items:center}
 .nav a.on{background:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .voice{display:flex;align-items:center;gap:6px;font:600 15px Fredoka,sans-serif;color:#1f1c2b}
-.voice button{min-height:40px;padding:4px 12px;font-size:15px;background:rgba(255,255,255,.55)}
+.voice span{display:none}
+.voice button{min-height:44px;padding:4px 12px;font-size:15px;background:rgba(255,255,255,.7);white-space:nowrap}
 .voice button.on{background:#fff}
 .band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
@@ -125,22 +126,39 @@ button:active{transform:translateY(2px);box-shadow:none}
 .score{font:700 22px Fredoka,sans-serif}
 .sym{font-variant-emoji:text;letter-spacing:.08em}
 .note{font-size:15px;color:var(--soft)}
+.starpill{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:6px 12px;min-height:44px;text-decoration:none;color:#1f1c2b;font:600 16px Fredoka,sans-serif;white-space:nowrap}
+.starpill b{color:#e0690b;font-weight:700}
+.starpill.pop{animation:spop .9s}
+@keyframes spop{30%{transform:scale(1.35) rotate(-6deg)}}
+.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.bdg{text-align:center;background:var(--card);border-radius:20px;padding:12px 6px}
+.bdg svg{width:100%;max-width:110px;height:auto}
+.bdg.lock svg{filter:grayscale(1);opacity:.3}
+.bdg strong{display:block;font:600 17px Fredoka,sans-serif;line-height:1.2}
+.bdg small{color:var(--soft);font-size:14px}
+.party{position:fixed;inset:0;z-index:60;background:rgba(31,28,43,.72);display:grid;place-items:center;padding:16px;overflow:hidden}
+.pbox{background:var(--bg);border-radius:28px;padding:24px;text-align:center;max-width:420px;width:100%;position:relative;z-index:2;animation:pop .6s}
+.cf{position:absolute;top:-20px;width:10px;height:16px;border-radius:3px;animation:fall 2.8s linear forwards;z-index:1}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.w.clue{background:var(--sun);color:#1f1c2b;padding:0 4px}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(92vw,560px);background:#1f1c2b;color:#fff;border-radius:16px;padding:12px 16px;font-size:16px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+@media(max-width:1140px){.brand span{display:none}}
 @media(max-width:860px){.hero,.lab{grid-template-columns:minmax(0,1fr)}.doors{grid-template-columns:minmax(0,1fr)}.door{min-height:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center}.door svg{margin:0}}
-@media(max-width:600px){.voice span{display:none}.brand{font-size:19px}.brand svg{width:36px;height:36px}.nav{gap:2px}.nav a{padding:6px 9px;font-size:15px;min-height:40px}.voice button{min-height:36px}.qt{font-size:19px}}
+@media(max-width:600px){.bdg small{display:none}.bdg strong{font-size:14px}.shelf{gap:6px}.brand{font-size:19px}.brand svg{width:36px;height:36px}.nav{gap:2px}.nav a{padding:6px 9px;font-size:15px;min-height:40px}.voice button{min-height:36px}.qt{font-size:19px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#home"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#roo"/></svg>Kangaroo Math Lab</a>
+  <a class="brand" href="#home"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#roo"/></svg><span>Kangaroo Math Lab</span></a>
   <nav class="nav">
     <a href="#home" data-v="home">Home</a>
     <a href="#shape-lab" data-v="shape-lab">Shape Lab</a>
     <a href="#word-detective" data-v="word-detective">Word Detective</a>
     <a href="#practice" data-v="practice">Practice</a>
   </nav>
-  <div class="voice"><span>Voice</span><button data-rate=".72" class="on">Slow</button><button data-rate=".92">Normal</button></div>
+  <a class="starpill" id="pill" href="#home" aria-label="Stars and today's questions"></a>
+  <div class="voice"><button id="rate" aria-label="Reading speed"></button></div>
 </header>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -163,6 +181,7 @@ button:active{transform:translateY(2px);box-shadow:none}
 </defs></svg>
 
 <div id="toast" class="toast" role="status" hidden>No sound? This browser is not letting the page talk. Open the page in Safari on the iPad, or in Chrome or Safari on a computer, and check the volume and the silent switch.</div>
+<div id="party" class="party" hidden><div class="pbox"><div id="pbadge"></div><h2 id="ptitle"></h2><p id="ptext"></p><button class="go" id="pclose">Hooray!</button></div></div>
 <main>
 <!-- HOME -->
 <section class="view" id="v-home">
@@ -194,8 +213,11 @@ button:active{transform:translateY(2px);box-shadow:none}
       <a class="door d3" href="#practice"><svg viewBox="0 0 110 84"><rect x="8" y="10" width="94" height="64" rx="12" fill="#fff"/><g font-family="Fredoka" font-weight="700" font-size="18"><circle cx="28" cy="42" r="13" fill="#1fae5b"/><text x="28" y="48" text-anchor="middle" fill="#fff">A</text><circle cx="58" cy="42" r="13" fill="#e8e3da"/><text x="58" y="48" text-anchor="middle" fill="#1f1c2b">B</text><circle cx="88" cy="42" r="13" fill="#e8e3da"/><text x="88" y="48" text-anchor="middle" fill="#1f1c2b">C</text></g></svg><div><h3>Practice</h3><p>15 new contest-style questions with 3, 4 and 5 points.</p></div></a>
     </div>
     <h2 style="margin-top:32px">How Ray is doing</h2>
-    <p class="note" id="pnote">First try answers in Practice. Each bar is one kind of question.</p>
+    <p class="note" id="pnote">First-try answers in Practice, from the question set and the endless mix. Each bar is one kind of question.</p>
     <div class="prog" id="prog"></div>
+    <h2 style="margin-top:32px">Badge shelf</h2>
+    <p class="note" id="shelfnote"></p>
+    <div class="shelf" id="shelf"></div>
   </div></div>
 </section>
 
@@ -217,31 +239,23 @@ button:active{transform:translateY(2px);box-shadow:none}
 <!-- WORD DETECTIVE -->
 <section class="view" id="v-word-detective"><div class="band"><div class="wrap">
   <h2>Word Detective</h2>
-  <p>Contest questions hide little clue words. Find them first, then solve.</p>
-  <div class="chips"><button id="tabhunt" class="on">Clue hunt</button><button id="tabcards">Word cards</button></div>
-  <div id="huntbox" class="lab">
-    <div class="panel q">
-      <div class="qhead"><span class="pts" id="huntn">Clue 1 of 10</span><button class="say" id="huntsay">Read to me</button></div>
-      <p class="need" id="huntneed"></p>
-      <p class="qt readable hunt" id="hunttext"></p>
-      <div id="huntopts"></div>
-      <div class="ctrls"><button id="huntprev">Back</button><button class="go" id="huntnext">Next clue</button></div>
-    </div>
-    <div class="panel">
-      <h3>How to play</h3>
-      <p class="readable" id="howto">Listen to the question. Tap the clue words. The clue words tell you what to look for. When you find all of them, the answers open.</p>
-      <p class="note">Tapping a word that is not a clue just says the word. There is no penalty.</p>
-      <h3 style="margin-top:14px">Clue words found</h3>
-      <div class="facts" id="foundlist"></div>
-    </div>
+  <p>The <span class="w clue">yellow</span> words are clue words. They tell you what to look for. Tap any word to hear it.</p>
+  <div class="panel q" style="max-width:860px">
+    <div class="qhead"><span class="pts" id="huntn"></span><button class="say" id="huntsay">Read to me</button></div>
+    <p class="qt readable" id="hunttext"></p>
+    <div id="huntopts"></div>
+    <div class="ctrls"><button id="huntprev">Back</button><button class="go" id="huntnext">Next question</button></div>
   </div>
-  <div id="cardbox" class="wcards" hidden></div>
+  <h2 style="margin-top:32px">Clue words</h2>
+  <p class="note">Tap a card to hear the word and an example.</p>
+  <div id="cardbox" class="wcards"></div>
 </div></div></section>
 
 <!-- PRACTICE -->
 <section class="view" id="v-practice"><div class="band"><div class="wrap">
   <div class="qhead"><h2>Practice</h2><span class="score" id="score">0 / 60 points</span></div>
-  <p class="note">New questions in the Math Kangaroo style. Points count on the first try. Tap any word to hear it.</p>
+  <p class="note">Question set: 15 fixed questions, points on the first try. Endless mix: a new question every time. Tap any word to hear it.</p>
+  <div class="chips"><button id="mset">Question set</button><button id="mmix">Endless mix</button></div>
   <div class="qnums" id="qnums"></div>
   <div class="lab">
     <div class="panel q" id="pq"></div>
@@ -261,7 +275,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const clean=w=>w.toLowerCase().replace(/[^a-z0-9']/g,'');
 
 /* ---------- state ---------- */
-let S={rate:.72,ans:{},hunt:0,found:{},lab:0};
+let S={rate:.72,ans:{},hunt:0,lab:0,days:{},stars:0,stat:{},mode:'set'};
 const save=()=>{try{localStorage.setItem('mkLab',JSON.stringify(S))}catch(e){}};
 try{const d=JSON.parse(localStorage.getItem('mkLab')||'null');if(d)S=Object.assign(S,d)}catch(e){}
 window.claude?.hot?.snapshot?.(()=>S);
@@ -283,7 +297,7 @@ function say(text,onword,onend){
 const wordsHTML=t=>{let o='',m,re=/\S+|\s+/g;while(m=re.exec(t))o+=/\s/.test(m[0])?m[0]:`<span class="w" data-s="${m.index}" data-l="${m[0].length}">${esc(m[0])}</span>`;return o};
 function readOut(el,text){const sp=[...el.querySelectorAll('.w')];say(text,i=>sp.forEach(s=>s.classList.toggle('on',+s.dataset.s<=i&&i<+s.dataset.s+ +s.dataset.l)),()=>sp.forEach(s=>s.classList.remove('on')))}
 document.addEventListener('click',e=>{const w=e.target.closest('.readable .w');if(w&&!w.closest('.hunt'))say(w.textContent.replace(/[^\w'-]/g,''))});
-document.querySelectorAll('.voice button').forEach(b=>{b.classList.toggle('on',+b.dataset.rate===S.rate);b.onclick=()=>{S.rate=+b.dataset.rate;document.querySelectorAll('.voice button').forEach(x=>x.classList.toggle('on',x===b));save();say('This is my reading speed.')}});
+const rateLbl=()=>$('#rate').textContent=S.rate<.8?'Slow voice':'Normal voice';rateLbl();$('#rate').onclick=()=>{S.rate=S.rate<.8?.92:.72;rateLbl();save();say('This is my reading speed.')};
 
 /* ---------- drawing helpers ---------- */
 const COL={red:'#f0433a',blue:'#3fa9f5',green:'#1fae5b',gold:'#ffc21a',purple:'#9b5de5',orange:'#ff8a1f',pink:'#ff3d7f',gray:'#a7a39b'};
@@ -364,12 +378,31 @@ function mcq(el,q,onFirst){
     if(el.querySelector('.opt.ok'))return;
     const i=+b.dataset.i,ok=i===q.ans;
     if(first){first=false;onFirst&&onFirst(ok)}
-    if(ok){b.classList.add('ok');why.hidden=false;say('Yes! '+q.why);hopRoo()}
+    if(ok){b.classList.add('ok');why.hidden=false;const ex=credit(q.id);say('Yes! '+ex+q.why);hopRoo()}
     else{b.classList.add('no');b.disabled=true;say('Not this one. Try again.')}
   });
   if(q.done!==undefined&&q.done!==null){}
 }
 function hopRoo(){const b=document.querySelector('.brand svg');b.animate?.([{transform:'translateY(0)'},{transform:'translateY(-14px) rotate(-8deg)'},{transform:'translateY(0)'}],{duration:500,iterations:2})}
+
+/* ---------- STARS AND BADGES ---------- */
+const BN=['Joey','Hopper','Jumper','Super Roo','Kangaroo Champion'];
+const TIER=[['#ff8a1f','#ffe2c4'],['#3fa9f5','#d6efff'],['#ff3d7f','#ffd6e4'],['#1fae5b','#cdf3dc'],['#ffc21a','#fff1b8']];
+const badge=i=>`<svg viewBox="0 0 120 132"><path d="M42 90L30 130L47 121L58 131L60 96Z" fill="${TIER[i][0]}"/><path d="M78 90L90 130L73 121L62 131L60 96Z" fill="${TIER[i][0]}" opacity=".75"/><circle cx="60" cy="56" r="53" fill="${TIER[i][0]}"/><circle cx="60" cy="56" r="42" fill="${TIER[i][1]}"/><svg x="24" y="18" width="72" height="72" viewBox="0 0 200 200"><use href="#roo"/></svg>${[...Array(i+1)].map((_,k)=>shape('st',60+(k-i/2)*13,103,6,'#fff')).join('')}</svg>`;
+const dkey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const todayRec=()=>S.days[dkey()]||{done:[],stars:0};
+function credit(id){if(!id)return '';const k=dkey(),D=S.days[k]||(S.days[k]={done:[],stars:0});if(D.done.includes(id))return '';D.done.push(id);let m='';
+  if(D.done.length%10===0&&D.stars<5){D.stars++;S.stars++;m='You earned a star! ';const p=$('#pill');p.classList.remove('pop');void p.offsetWidth;p.classList.add('pop');if(S.stars%10===0&&S.stars<=50)setTimeout(()=>party(S.stars/10-1),1500)}
+  save();pill();return m}
+function pill(){const D=todayRec();$('#pill').innerHTML=`<b>★ ${S.stars}</b><span>${D.stars>=5?'5 stars today!':`${D.done.length%10}/10`}</span>`}
+function shelf(){const n=Math.min(5,Math.floor(S.stars/10));
+  $('#shelf').innerHTML=BN.map((b,i)=>`<div class="bdg ${i<n?'':'lock'}">${badge(i)}<strong>${b}</strong><small>${(i+1)*10} stars</small></div>`).join('');
+  $('#shelfnote').textContent=n>=5?`${S.stars} stars. Every badge is yours!`:`${S.stars} star${S.stars===1?'':'s'} so far. ${(n+1)*10-S.stars} more for the ${BN[n]} badge. Every 10 questions you finish earns a star, up to 5 stars a day.`}
+function party(i){const P=$('#party');$('#pbadge').innerHTML=badge(i).replace('<svg ','<svg width="180" ');$('#ptitle').textContent=`You earned the ${BN[i]} badge!`;$('#ptext').textContent=`${(i+1)*10} stars. Great work!`;
+  P.querySelectorAll('.cf').forEach(c=>c.remove());const cols=['#ff8a1f','#3fa9f5','#ff3d7f','#1fae5b','#ffc21a'];
+  for(let k=0;k<50;k++){const c=document.createElement('i');c.className='cf';c.style.left=Math.random()*100+'%';c.style.background=cols[k%5];c.style.animationDelay=(Math.random()*1.2)+'s';P.appendChild(c)}
+  P.hidden=false;say(`Hooray! You earned the ${BN[i]} badge!`);shelf()}
+$('#pclose').onclick=()=>{$('#party').hidden=true};
 
 /* ---------- SHAPE LAB ---------- */
 const st=$('#stage'),ct=$('#ctrls');
@@ -457,7 +490,7 @@ function showLab(i){S.lab=i;save();const L=LABS[i];
   $('#labchips').querySelectorAll('button').forEach(b=>b.onclick=()=>showLab(+b.dataset.j));
   $('#labtitle').textContent=L.name;$('#labintro').innerHTML=wordsHTML(L.intro);
   $('#labsay').onclick=()=>readOut($('#labintro'),L.intro);
-  L.run();mcq($('#labq'),L.q);
+  L.run();L.q.id='L'+i;mcq($('#labq'),L.q);
 }
 
 /* ---------- WORD CARDS ---------- */
@@ -503,22 +536,14 @@ const HUNT=[
 ];
 function showHunt(){
   const i=S.hunt,H=HUNT[i],tx=$('#hunttext');
-  $('#huntn').textContent=`Clue ${i+1} of ${HUNT.length}`;
+  $('#huntn').textContent=`Question ${i+1} of ${HUNT.length}`;
   tx.innerHTML=wordsHTML(H.t);
-  const sp=[...tx.querySelectorAll('.w')],need=sp.filter(s=>H.c.includes(clean(s.textContent)));
-  const left=()=>need.filter(s=>!s.classList.contains('found')).length;
-  const upd=()=>{const n=left();$('#huntneed').textContent=n?`Find ${n} clue word${n>1?'s':''}.`:'You found every clue! Now pick the answer.';$('#huntopts').hidden=n>0};
-  sp.forEach(s=>s.onclick=()=>{const w=s.textContent.replace(/[^\w'-]/g,'');
-    if(need.includes(s)&&!s.classList.contains('found')){s.classList.add('found');S.found[clean(w)]=1;save();listFound();say(w+'. Good clue!');upd()}else say(w)});
+  tx.querySelectorAll('.w').forEach(w=>{if(H.c.includes(clean(w.textContent)))w.classList.add('clue')});
   $('#huntsay').onclick=()=>readOut(tx,H.t);
-  const o=$('#huntopts');o.innerHTML='';const q={text:'',opts:H.o,ans:H.a,why:H.w,fig:H.fig};
-  mcq(o,q);o.querySelector('.qhead').remove();o.querySelector('.qt').remove();upd();
+  const o=$('#huntopts');mcq(o,{text:'',opts:H.o,ans:H.a,why:H.w,fig:H.fig,id:'H'+i});o.querySelector('.qhead').remove();o.querySelector('.qt').remove();
 }
-function listFound(){const k=Object.keys(S.found);$('#foundlist').innerHTML=k.length?k.map(w=>`<span class="tag">${esc(w)}</span>`).join(''):'<span class="note">None yet.</span>'}
 $('#huntprev').onclick=()=>{S.hunt=(S.hunt+HUNT.length-1)%HUNT.length;save();showHunt()};
 $('#huntnext').onclick=()=>{S.hunt=(S.hunt+1)%HUNT.length;save();showHunt()};
-$('#tabhunt').onclick=()=>{$('#huntbox').hidden=false;$('#cardbox').hidden=true;$('#tabhunt').classList.add('on');$('#tabcards').classList.remove('on')};
-$('#tabcards').onclick=()=>{$('#huntbox').hidden=true;$('#cardbox').hidden=false;$('#tabcards').classList.add('on');$('#tabhunt').classList.remove('on')};
 
 /* ---------- PRACTICE ---------- */
 const big=t=>`<span class="sym" style="font:700 26px Fredoka,sans-serif">${t}</span>`;
@@ -544,22 +569,79 @@ const PQ=[
  {pts:5,cat:'Patterns and codes',text:'The cards 1, 2, 3, 4 and 6 go into two boxes. Both boxes have the same sum. Which card must be in the box with the 6?',fig:grid([['L:1:blue','L:2:blue','L:3:blue','L:4:blue','L:6:blue']],{r:20}),opts:['1','2','3','4','1 and 3'],ans:1,why:'All the cards add up to 16, so each box adds to 8. 6 needs 2 more to make 8. The other box is 1, 3 and 4.',tip:'Add all the numbers, then split the total in half.'},
  {pts:5,cat:'Position and time',text:'If the day after tomorrow is Saturday, what day was yesterday?',opts:['Monday','Tuesday','Wednesday','Thursday','Friday'],ans:2,why:'Day after tomorrow is Saturday, so tomorrow is Friday and today is Thursday. Yesterday was Wednesday.',tip:'Write the days in a row and walk back one step at a time.'}
 ];
-let cur=0;
+/* ---------- QUESTION GENERATORS (endless mix) ---------- */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pk=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ord=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+const NM=['Ann','Ben','Mia','Leo','Zoe','Max','Ivy','Sam','Lily','Noah','Ella','Tom'];
+const names=k=>shuf(NM).slice(0,k);
+function numSet(c,wr){let w=[...new Set(wr.filter(v=>v!==c&&v>=0))];for(const d of [1,-1,2,-2,3,4,5])if(w.length<4&&!w.includes(c+d)&&c+d>=0)w.push(c+d);w=shuf(w).slice(0,4);const all=[c,...w].sort((x,y)=>x-y);return{opts:all.map(String),ans:all.indexOf(c)}}
+function txtSet(c,wr){const w=shuf([...new Set(wr.filter(x=>x!==c))]).slice(0,4);const all=shuf([c,...w]);return{opts:all,ans:all.indexOf(c)}}
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const pizza=(a,b)=>`<svg viewBox="0 0 160 160" width="150"><rect x="10" y="10" width="140" height="140" rx="8" fill="#ffd27a" stroke="#1f1c2b" stroke-width="3"/>${[...Array(a)].map((_,i)=>`<line x1="${10+140*(i+1)/(a+1)}" y1="4" x2="${10+140*(i+1)/(a+1)}" y2="156" stroke="#1f1c2b" stroke-width="2.5" stroke-dasharray="6 5"/>`).join('')}${[...Array(b)].map((_,j)=>`<line x1="4" y1="${10+140*(j+1)/(b+1)}" x2="156" y2="${10+140*(j+1)/(b+1)}" stroke="#1f1c2b" stroke-width="2.5" stroke-dasharray="6 5"/>`).join('')}</svg>`;
+function clockSVG(h,m){const hx=a=>Math.sin(a*Math.PI/180),hy=a=>-Math.cos(a*Math.PI/180),ha=(h%12+m/60)*30,ma=m*6;let n='';for(let i=1;i<=12;i++)n+=`<text x="${80+58*hx(i*30)}" y="${86+58*hy(i*30)}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="16" fill="#1f1c2b">${i}</text>`;
+  return `<svg viewBox="0 0 160 160" width="160"><circle cx="80" cy="80" r="74" fill="#fff" stroke="#1f1c2b" stroke-width="4"/>${n}<line x1="80" y1="80" x2="${80+36*hx(ha)}" y2="${80+36*hy(ha)}" stroke="#1f1c2b" stroke-width="7" stroke-linecap="round"/><line x1="80" y1="80" x2="${80+56*hx(ma)}" y2="${80+56*hy(ma)}" stroke="#ff3d7f" stroke-width="4" stroke-linecap="round"/><circle cx="80" cy="80" r="5" fill="#1f1c2b"/></svg>`}
+const hr=(h,d)=>((h-1+d)%12+12)%12+1, tm=(h,m)=>`${h}:${m?'30':'00'}`;
+const TK={'c:red':'red circle','s:blue':'blue square','t:green':'green triangle','st:gold':'yellow star','m:purple':'purple moon','c:blue':'blue circle'};
+const GEN=[
+ ()=>{const n=ri(7,13),k=ri(2,n-2),[a]=names(1),f=Math.random()<.5;return{pts:3,cat:'Position and time',text:`There are ${n} kids in a line. ${a} is ${ord(k)} from the front. How many kids are ${f?'in front of':'behind'} ${a}?`,...numSet(f?k-1:n-k,[k,n-k+1,k-1,n-k-1]),why:f?`${a} is ${ord(k)}, so the kids before ${a} are 1 less: ${k-1}.`:`${a} and the ${k-1} kids in front make ${k}. ${n} take away ${k} leaves ${n-k}.`,tip:'Draw the line as little circles. Mark the kid in the question, then count.'}},
+ ()=>{const n=ri(9,14),a=ri(2,4),b=ri(2,4),[A,B]=names(2);return{pts:4,cat:'Position and time',text:`${n} kids stand in a row. ${A} is ${ord(a)} from the left. ${B} is ${ord(b)} from the right. How many kids are between ${A} and ${B}?`,...numSet(n-a-b,[n-a-b+2,n-a-b-1,n-a-b+1]),why:`${A} and the kids to the left make ${a}. ${B} and the kids to the right make ${b}. ${n} take away ${a} and take away ${b} leaves ${n-a-b}.`,tip:'Count from each end. The kids you did not count are in between.'}},
+ ()=>{const s=ri(6,12),g=ri(2,5),t=ri(1,4),[a]=names(1),it=pk(['stickers','marbles','shells','crayons','cookies']);return{pts:3,cat:'Word problems',text:`${a} has ${s} ${it}. ${a} gives away ${g}. Then ${a} gets ${t} more. How many ${it} does ${a} have now?`,...numSet(s-g+t,[s+g+t,s-g-t,s-g,s+t]),why:`${s} take away ${g} is ${s-g}. ${s-g} and ${t} more is ${s-g+t}.`,tip:'Gives away means take away. Gets more means add. One step at a time.'}},
+ ()=>{const a=ri(1,4),b=ri(1,4);return{pts:4,cat:'Counting',text:`A square pizza gets ${a} cut${a>1?'s':''} one way and ${b} cut${b>1?'s':''} the other way. How many pieces are there?`,fig:pizza(a,b),...numSet((a+1)*(b+1),[a*b,a+b,a+b+1,(a+1)*b]),why:`${a} cut${a>1?'s':''} make ${a+1} strips. ${b} cut${b>1?'s':''} make ${b+1} strips. ${b+1} rows of ${a+1} is ${(a+1)*(b+1)}.`,tip:'Cuts plus one gives the strips. Then count rows of pieces.'}},
+ ()=>{const R=Math.random()<.5?2:3,C=3,h=[];for(let y=0;y<R;y++){h.push([]);for(let x=0;x<C;x++){const up=y?h[y-1][x]:3,lf=x?h[y][x-1]:3;h[y].push(ri(1,Math.min(up,lf)))}}const t=count(h);return{pts:4,cat:'Shapes and space',text:'How many cubes are in this stack? Nothing is missing underneath.',fig:iso(h,{w:30}),...numSet(t,[t-2,t-1,t+1,R*C]),why:`Count each tower and add: ${h.map(r=>r.join(' + ')).join(' + ')} = ${t}.`,tip:'Count towers, not faces. A tall tower has cubes hiding under the top one.'}},
+ ()=>{const w=pk(['CAT 5','RED 7','BIG 4','FUN 2','DOG 3','KEY 9','SUN 6']),F='font:700 24px Fredoka,sans-serif;display:inline-block;';const per=`<span style="${F}">${w.split('').map(c=>`<span style="display:inline-block;transform:scaleX(-1)">${c===' '?'&nbsp;':c}</span>`).join('')}</span>`;
+  const o=shuf([[`<span style="${F}transform:scaleX(-1)">${w}</span>`,1],[`<span style="${F}">${w}</span>`,0],[`<span style="${F}">${w.split('').reverse().join('')}</span>`,0],[`<span style="${F}transform:scaleY(-1)">${w}</span>`,0],[per,0]]);
+  return{pts:3,cat:'Shapes and space',text:`A card says ${w}. You hold it up to a mirror. What do you see?`,opts:o.map(x=>x[0]),ans:o.findIndex(x=>x[1]),why:'A mirror flips the whole card. The last sign comes first, and every letter faces the other way.',tip:'In a mirror, left and right swap. The first letter becomes the last, and it is backwards.'}},
+ ()=>{let cells,keys;do{const pos=shuf([...Array(9).keys()]).slice(0,5);cells=pos.map((p,i)=>[p%3,Math.floor(p/3),i<2?'orange':'blue']);keys=[0,1,2,3].map(k=>rot(cells,k)).concat([flip(cells)]).map(c=>c.map(a=>a.join()).sort().join('|'))}while(new Set(keys).size<5);
+  const k=ri(1,3),o=shuf([[cells,0],[rot(cells,1),1],[rot(cells,2),2],[rot(cells,3),3],[flip(cells),9]]);
+  return{pts:4,cat:'Shapes and space',text:`This shape makes ${k===1?'a quarter turn':k===2?'a half turn':'three quarter turns'} to the right. What does it look like now?`,fig:tiles(cells,30),opts:o.map(x=>tiles(x[0],22)),ans:o.findIndex(x=>x[1]===k),why:k===2?'A half turn puts the top at the bottom and the left on the right.':k===1?'A quarter turn to the right moves the top row to the right side.':'Three quarter turns to the right is the same as one quarter turn to the left. The top row moves to the left side.',tip:'Follow one orange square and see where it goes.'}},
+ ()=>{const P=[['tomorrow',1],['the day after tomorrow',2],['yesterday',-1],['the day before yesterday',-2]],p=pk(P),q=pk(P.filter(x=>x!==p)),t=ri(0,6),D=i=>DAYS[(i%7+7)%7],ans=D(t+q[1]);
+  return{pts:q[1]*p[1]<0?4:3,cat:'Position and time',text:`If ${p[0]} is ${D(t+p[1])}, what day ${q[1]<0?'was':'will it be'} ${q[0]}?`,...txtSet(ans,DAYS),why:`If ${p[0]} is ${D(t+p[1])}, then today is ${D(t)}. So ${q[0]} ${q[1]<0?'was':'will be'} ${ans}.`,tip:'Find today first. Then walk forward or back one day at a time.'}},
+ ()=>{const h=ri(1,12),m=pk([0,30]),d=ri(1,3),later=Math.random()<.5,s=later?d:-d,ans=tm(hr(h,s),m);
+  return{pts:4,cat:'Position and time',text:later?`The clock shows the time now. What time will it be in ${d} hour${d>1?'s':''}?`:`The clock shows the time now. What time was it ${d} hour${d>1?'s':''} ago?`,fig:clockSVG(h,m),...txtSet(ans,[tm(hr(h,-s),m),tm(hr(h,s+1),m),tm(hr(h,s-1),m),tm(hr(h,s),m?0:30),tm(h,m)]),why:`The clock shows ${tm(h,m)}. ${later?'Move forward':'Move back'} ${d} hour${d>1?'s':''} and you get ${ans}.`,tip:'The short hand shows the hour. The long hand at 12 means o’clock, at 6 means half past.'}},
+ ()=>{const w=pk(['CAT','DOG','SUN','HAT','PIG','BUS','MAP','FOX','JAM','TOP','RUN','BED']),ex=shuf('KLMQRWXZ'.split('').filter(c=>!w.includes(c))).slice(0,5-new Set(w).size),L=shuf([...new Set(w),...ex]),SY=shuf(['★','●','▲','■','◆']),M={};L.forEach((c,i)=>M[c]=SY[i]);
+  const enc=s=>[...s].map(c=>M[c]).join(''),e=enc(w),spare=SY.find(s=>!e.includes(s)),wr=[e[1]+e[0]+e[2],e[0]+e[2]+e[1],[...e].reverse().join(''),spare+e[1]+e[2],e[0]+e[1]+spare,e[2]+e[0]+e[1]];
+  const fig=`<table style="border-collapse:collapse;font:700 24px Fredoka,sans-serif;text-align:center">${[L,L.map(c=>M[c])].map(r=>`<tr>${r.map(c=>`<td class="sym" style="border:2px solid #1f1c2b;padding:6px 14px">${c}</td>`).join('')}</tr>`).join('')}</table>`;
+  const t=txtSet(e,wr);return{pts:4,cat:'Patterns and codes',text:`In a secret code each letter is a shape. How do you write ${w}?`,fig,opts:t.opts.map(big),ans:t.ans,why:`${[...w].map(c=>c+' is '+M[c]).join(', ')}.`,tip:'Change one letter at a time and check it in the table.'}},
+ ()=>{const pool=shuf(Object.keys(TK)),u=pool.slice(0,ri(2,3)),n=ri(6,8),seq=[...Array(n)].map((_,i)=>u[i%u.length]),nx=u[n%u.length],o=shuf([...u,...pool.slice(u.length)].slice(0,5));
+  return{pts:3,cat:'Patterns and codes',text:'The shapes repeat in a pattern. Which shape comes next?',fig:grid([[...seq,'_']],{r:14,g:8}),opts:o.map(t=>grid([[t]],{r:18,g:6})),ans:o.indexOf(nx),why:`The pattern repeats: ${u.map(t=>TK[t]).join(', ')}. Next comes the ${TK[nx]}.`,tip:'Find the part that repeats. Say it out loud: red, blue, red, blue.'}},
+ ()=>{const [A,B]=pk([['dog','puppy'],['cat','kitten'],['goat','kid'],['duck','duckling']]),b=ri(2,6),a=ri(b+2,14),x=a+b,y=a+2*b,askA=Math.random()<.4,c=askA?a:b;
+  return{pts:askA?5:4,cat:'Word problems',text:`A ${A} and a ${B} weigh ${x} kilograms together. The same ${A} and two ${B}s weigh ${y} kilograms. How much does the ${askA?A:B} weigh?`,...(o=>({opts:o.opts.map(v=>v+' kg'),ans:o.ans}))(numSet(c,[x,y-x,a,b,y-a])),why:`The second scale has one more ${B}. ${y} take away ${x} is ${b}, so one ${B} weighs ${b} kilograms.${askA?` Then the ${A} weighs ${x} take away ${b}, which is ${a}.`:''}`,tip:'Compare the two scales. What is different? That difference is the answer.'}},
+ ()=>{const C=shuf(['red','blue','green','yellow']).slice(0,3),N=C.map(()=>ri(2,6)),t=ri(0,2),others=N.reduce((s,v)=>s+v,0)-N[t];
+  return{pts:5,cat:'Logic',text:`A bag has ${N.map((v,i)=>v+' '+C[i]).join(', ').replace(/, ([^,]*)$/,' and $1')} balls. You take balls without looking. How many must you take to be sure you get a ${C[t]} ball?`,...numSet(others+1,[N[t],others,others+2,N.reduce((s,v)=>s+v,0)]),why:`In the unluckiest case you first take all ${others} balls that are not ${C[t]}. The next one, number ${others+1}, must be ${C[t]}.`,tip:'To be sure, think about the unluckiest way it can go.'}},
+ ()=>{const [p,q]=shuf([['st:gold','stars'],['c:red','red dots'],['m:purple','moons'],['s:blue','squares']]).slice(0,2),a=ri(3,8);let b;do b=ri(2,8);while(b===a);const[X,Y]=a>b?[p,q]:[q,p],big2=Math.max(a,b),sm=Math.min(a,b);
+  return{pts:3,cat:'Counting',text:`How many more ${X[1]} than ${Y[1]} are there?`,fig:grid([rep(p[0],a),rep(q[0],b)],{r:12,g:8}),...numSet(big2-sm,[big2,sm,a+b]),why:`There are ${big2} ${X[1]} and ${sm} ${Y[1]}. ${big2} take away ${sm} is ${big2-sm}.`,tip:'Match them up in pairs. The ones without a partner are the extra ones.'}},
+ ()=>{const [A,B,C]=names(3),a=ri(5,9),d1=ri(2,5),d2=ri(1,d1+3),c=a+d1-d2;
+  return{pts:4,cat:'Word problems',text:`${A} is ${a} years old. ${B} is ${d1} years older than ${A}. ${C} is ${d2} year${d2>1?'s':''} younger than ${B}. How old is ${C}?`,...numSet(c,[a+d1+d2,a+d1,a-d2,a+d2]),why:`${B} is ${a} + ${d1} = ${a+d1}. ${C} is ${a+d1} take away ${d2}, which is ${c}.`,tip:'Older means add. Younger means take away. Find the middle person first.'}},
+ ()=>{const n=pk([5,7,9]),g=(n-1)/2,b=g+1,[B,G]=[pk(['Kip','Rob','Leo','Max']),pk(['Lulu','Mia','Ivy','Zoe'])],askB=Math.random()<.5;
+  return{pts:5,cat:'Logic',text:`A family has ${n} children. ${B} is a boy and ${G} is a girl. ${B} has as many brothers as sisters. How many ${askB?'brothers':'sisters'} does ${G} have?`,...numSet(askB?b:g-1,[g,b-1,n-1,g+1]),why:`Try ${b} boys and ${g} girls. ${B} has ${b-1} brothers and ${g} sisters, the same. ${G} has ${b} brothers and ${g-1} sisters, because she is not her own sister.`,tip:'A child is not their own brother or sister. Guess, then check.'}},
+ ()=>{const [A,B]=names(2),x=ri(2,7),half=Math.random()<.4&&x%2===0,y=half?x/2:2*x,it=pk(['marbles','books','shells','cards']);
+  return{pts:4,cat:'Word problems',text:half?`${A} has ${x} ${it}. ${B} has half as many as ${A}. How many ${it} do they have together?`:`${A} has ${x} ${it}. ${B} has twice as many as ${A}. How many ${it} do they have together?`,...numSet(x+y,[y,x+2,2*x+2,x*3+1]),why:`${half?'Half':'Twice'} of ${x} is ${y}. ${x} and ${y} together make ${x+y}.`,tip:'Twice means two times as many. Half means split into two equal parts.'}}
+];
+let gq=null,gid=0;
+const nextGen=()=>{gq=pk(GEN)();gq.id='G'+Date.now()+'-'+(gid++);return gq};
+
+let cur=0,mode=S.mode||'set';
 const CATS=['Counting','Shapes and space','Logic','Word problems','Patterns and codes','Position and time'];
 function score(){let p=0;PQ.forEach((q,i)=>{if(S.ans[i]===true)p+=q.pts});$('#score').textContent=`${p} / 60 points`}
 function nums(){$('#qnums').innerHTML=PQ.map((q,i)=>`<button class="${i===cur?'cur':''} ${S.ans[i]===true?'r':S.ans[i]===false?'x':''}" data-i="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join('');
   $('#qnums').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;showQ()})}
-function showQ(){const q=PQ[cur];nums();score();
+function stat(c,ok){const t=S.stat[c]||(S.stat[c]={t:0,r:0});t.t++;if(ok)t.r++;save()}
+function setMode(m){mode=S.mode=m;save();$('#mset').classList.toggle('on',m==='set');$('#mmix').classList.toggle('on',m==='mix');['#qnums','#preset','#pprev'].forEach(x=>$(x).hidden=m!=='set');showQ()}
+$('#mset').onclick=()=>setMode('set');$('#mmix').onclick=()=>setMode('mix');
+function showQ(){if(mode==='mix'){const q=gq||nextGen();$('#score').textContent='A new question every time';mcq($('#pq'),q,ok=>stat(q.cat,ok));$('#pq .pts').textContent=`${q.pts} points`;$('#tip').innerHTML=wordsHTML(q.tip);return}
+  const q=PQ[cur];q.id='P'+cur;nums();score();
   mcq($('#pq'),q,ok=>{if(S.ans[cur]===undefined){S.ans[cur]=ok;save();nums();score();prog()}});
   $('#pq .pts').textContent=`Question ${cur+1} · ${q.pts} points`;
   $('#tip').innerHTML=wordsHTML(q.tip)}
-$('#pnext').onclick=()=>{cur=(cur+1)%PQ.length;showQ()};
+$('#pnext').onclick=()=>{if(mode==='mix')nextGen();else cur=(cur+1)%PQ.length;showQ()};
 $('#pprev').onclick=()=>{cur=(cur+PQ.length-1)%PQ.length;showQ()};
 $('#preset').onclick=()=>{S.ans={};save();cur=0;showQ();prog()};
 
 function prog(){
-  $('#prog').innerHTML=CATS.map(c=>{const ids=PQ.map((q,i)=>q.cat===c?i:-1).filter(i=>i>=0),t=ids.filter(i=>S.ans[i]!==undefined).length,r=ids.filter(i=>S.ans[i]===true).length;
-    return `<div class="bar"><span>${c}</span><i><b style="width:${t?r/ids.length*100:0}%"></b></i><span>${r} / ${ids.length}</span></div>`}).join('');
+  $('#prog').innerHTML=CATS.map(c=>{const ids=PQ.map((q,i)=>q.cat===c?i:-1).filter(i=>i>=0),m=S.stat[c]||{t:0,r:0},t=ids.filter(i=>S.ans[i]!==undefined).length+m.t,r=ids.filter(i=>S.ans[i]===true).length+m.r;
+    return `<div class="bar"><span>${c}</span><i><b style="width:${t?r/t*100:0}%"></b></i><span>${t?r+' / '+t:'not yet'}</span></div>`}).join('');
 }
 
 /* ---------- routing ---------- */
@@ -570,9 +652,10 @@ function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.sl
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
   if(syn)syn.cancel();
   if(v==='shape-lab'&&!built.lab){built.lab=1;showLab(S.lab||0)}
-  if(v==='word-detective'&&!built.w){built.w=1;showHunt();listFound()}
-  if(v==='practice'&&!built.p){built.p=1;showQ()}
-  if(v==='home')prog();
+  if(v==='word-detective'&&!built.w){built.w=1;showHunt()}
+  if(v==='practice'&&!built.p){built.p=1;setMode(mode)}
+  if(v==='home'){prog();shelf()}
+  pill();
   window.scrollTo(0,0);
 }
 const now=new Date(),day=new Date(2027,2,18),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
