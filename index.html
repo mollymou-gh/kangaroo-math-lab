@@ -119,13 +119,26 @@ button:active{transform:translateY(2px);box-shadow:none}
 .qt{font-size:24px;line-height:1.5;font-weight:700}
 .qfig{background:var(--paper);border-radius:14px;padding:10px;margin-bottom:12px;display:grid;place-items:center;color:#1f1c2b}
 .qfig svg{max-width:100%;height:auto}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.5em,1fr));gap:8px}
 .opt{display:flex;align-items:center;gap:10px;text-align:left;background:var(--bg);border:2px solid var(--line);box-shadow:none;min-height:64px;font-family:Nunito,sans-serif;font-size:22px;font-weight:700}
 .opt b{font:700 20px Fredoka,sans-serif;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card)}
 .opt span{display:flex;align-items:center;flex-wrap:wrap}
 .opt svg{max-width:100%;height:auto}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}.stips{margin:0;padding-left:1.3em;font-size:21px;line-height:1.5}.stips li{margin:4px 0}
+.steps span{font:600 14px Fredoka,sans-serif;padding:4px 10px;border-radius:10px;background:var(--bg);color:var(--soft)}
+.steps span.now{background:var(--sky);color:#fff}.steps span.done{background:var(--ok);color:#fff}
+.story .sent{border-radius:8px;padding:2px 3px;transition:background .3s}.story .sent.tap{cursor:pointer;outline:2px dashed var(--line);outline-offset:1px}
+.story .sent.ask{background:#d6ecff;color:#1f1c2b;outline:3px solid var(--sky)}.story .sent.lit{background:var(--sun);color:#1f1c2b}
+.story .num{border-radius:6px;padding:0 3px}.story .num.tap{cursor:pointer;border-bottom:3px dotted var(--roo)}.story .num.on{background:var(--roo);color:#1f1c2b}
+.shint{font:600 20px Nunito,sans-serif;margin:6px 0 10px}.scap{font:700 22px Fredoka,sans-serif;text-align:center;margin:10px 0}
+.spic{background:var(--paper);border-radius:16px;padding:14px;min-height:90px;display:grid;place-items:center}
+.srows{display:grid;gap:8px}.srow{display:flex;align-items:center;gap:10px}.srow b{font:700 18px Fredoka,sans-serif;color:#1f1c2b;min-width:3.5em}
+.srow span{display:flex;flex-wrap:wrap;gap:4px}.srow i{font-style:normal;font-size:34px;line-height:1.1;display:inline-block;position:relative}
+.srow.grp{border:3px dashed #c9bfae;border-radius:14px;padding:4px 10px;min-height:52px}.srow.grp b{font-size:30px;min-width:0}
+.srow i.x{opacity:.35}.srow i.x::after{content:'';position:absolute;left:-2px;right:-2px;top:50%;border-top:4px solid #e0263c;transform:rotate(-35deg)}
+.srow i.n{animation:pop .6s;background:#ffe9a8;border-radius:10px}.srow i.h{background:#ffe9a8;border-radius:10px}
 .lvbar{margin:0 0 10px}.why .nextlv{margin-left:8px}
-.opts.wide{grid-template-columns:repeat(auto-fit,minmax(15em,1fr))}
+.opts.wide{grid-template-columns:repeat(auto-fill,minmax(15em,1fr))}
 .opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--bg))}
 .opt.ok b{background:var(--ok);color:#fff}
 .opt.no{border-color:var(--no);opacity:.55}
@@ -296,8 +309,8 @@ button:active{transform:translateY(2px);box-shadow:none}
 <!-- PRACTICE -->
 <section class="view" id="v-practice"><div class="band"><div class="wrap">
   <div class="qhead"><h2>Practice</h2><span class="score" id="score">0 / 96 points</span></div>
-  <p class="note">Question set: 24 questions like the US contest for grades 1 and 2. 8 are worth 3 points, 8 are worth 4, and 8 are worth 5. 96 points in all. Points count on the first try only. Endless mix: a new question every time. Kinds Ray knows well show up less, and tricky kinds come back more often.</p>
-  <div class="chips"><button id="mset">Question set</button><button id="mmix">Endless mix</button></div>
+  <p class="note" id="pnote"></p>
+  <div class="chips"><button id="mset">Question set</button><button id="mmix">Endless mix</button><button id="mstory">Story steps</button></div>
   <div class="chips" id="mcats" hidden></div>
   <div class="qnums" id="qnums"></div>
   <div class="lab">
@@ -444,7 +457,7 @@ function sheet(holes,mode,u=1){ // mode: 'mirror' | 'copy' | 'half' | 'flipV'
 function mcq(el,q,onFirst){
   el.innerHTML=`<div class="qhead"><span class="pts">${q.pts?q.pts+' points':'Try it'}</span><button class="say">Read to me</button></div>
   <p class="qt readable">${wordsHTML(q.text)}</p>${q.fig?`<div class="qfig">${q.fig}</div>`:''}
-  <div class="opts${q.opts.some(o=>{const m=/^<svg viewBox="0 0 (\d+) (\d+)"/.exec(o);return m&&m[1]/m[2]>2.2})?' wide':''}">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCDE'[i]}</b><span>${o}</span></button>`).join('')}</div>
+  <div class="opts${q.opts.some(o=>{const m=/^<svg viewBox="[^"]*" width="(\d+)/.exec(o);return m&&+m[1]>=100})?' wide':''}">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCDE'[i]}</b><span>${o}</span></button>`).join('')}</div>
   <div class="why" hidden><p class="readable">${wordsHTML(q.why)}</p><button class="say">Read why</button></div>`;
   const qt=el.querySelector('.qt'),why=el.querySelector('.why');
   el.querySelector('.qhead .say').onclick=()=>readOut(qt,q.text);
@@ -988,22 +1001,81 @@ const nextGen=()=>{const c=S.mcat||'All',fit=k=>c==='All'||KCAT[k]===c;S.qn=(S.q
   else{const ks=GEN.map((_,i)=>i).filter(i=>fit(i)&&!(gq&&gq.kind===i&&GEN.filter((_,j)=>fit(j)).length>1)),w=ks.map(kWeight),tot=w.reduce((a,b)=>a+b,0);let r=Math.random()*tot;k=ks[ks.length-1];for(let i=0;i<ks.length;i++){r-=w[i];if(r<=0){k=ks[i];break}}}
   gq=GEN[k]();gq.kind=k;gq.retry=!!rq;gq.id='G'+Date.now()+'-'+(gid++);save();return gq};
 
+/* ---------- STORY STEPS: solve a word problem one step at a time ---------- */
+/* each story: sentences, which one is the question, and picture frames that act the story out */
+const IT=[['stickers','⭐'],['shells','🐚'],['marbles','🔵'],['cookies','🍪'],['apples','🍎'],['crayons','🖍️']];
+const SGEN=[
+ ()=>{const[A]=names(1),[it,e]=pk(IT),s=ri(6,10),g=ri(2,4),t=ri(1,3),a=s-g+t,row=n=>Array(n).fill(e);
+  return{kind:'change',story:[`${A} has ${s} ${it}.`,`${A} gives away ${g} ${it}.`,`Then ${A} gets ${t} more.`,`How many ${it} does ${A} have now?`],q:3,
+   frames:[{s:0,rows:[row(s)],cap:`${A} has ${s}.`},{s:1,rows:[[...row(s-g),...Array(g).fill('x'+e)]],cap:`Cross out ${g}. ${s} take away ${g} is ${s-g}.`},{s:2,rows:[[...row(s-g),...Array(t).fill('n'+e)]],cap:`Add ${t} more. ${s-g} and ${t} more is ${a}.`}],
+   ...numSet(a,[s+g+t,s-g,s+t,s-g-t]),why:`${s} take away ${g} is ${s-g}. Then ${s-g} and ${t} more is ${a}.`}},
+ ()=>{const[b,e]=pk([['birds','🐦'],['frogs','🐸'],['ducks','🦆']]),fa=ri(2,4),bk=ri(1,fa),c=ri(4,7),x=c+fa-bk,go=b==='frogs'?['jump off','jump back on','on the log']:b==='ducks'?['swim away','come back','in the pond']:['fly away','come back','on the branch'];
+  return{kind:'back',story:[`Some ${b} are ${go[2]}.`,`${fa} ${b} ${go[0]}.`,`Then ${bk} ${b} ${go[1]}.`,`Now there are ${c} ${b} ${go[2]}.`,`How many ${b} were there at first?`],q:4,
+   frames:[{s:3,rows:[Array(c).fill(e)],cap:`Start at the end. Now there are ${c}.`},{s:2,rows:[[...Array(c-bk).fill(e),...Array(bk).fill('x'+e)]],cap:`Go backwards. ${bk} came back, so take them away. ${c} take away ${bk} is ${c-bk}.`},{s:1,rows:[[...Array(c-bk).fill(e),...Array(fa).fill('n'+e)]],cap:`${fa} went away, so put them back. ${c-bk} and ${fa} more is ${x}.`}],
+   ...numSet(x,[c+fa+bk,c-fa+bk,c,c+fa]),why:`Go backwards from ${c}. Take away the ${bk} that came back: ${c-bk}. Put back the ${fa} that went away: ${x}.`}},
+ ()=>{const[A,B]=names(2),x=ri(3,7),d=ri(2,4),y=x+d,t=x+y,e='🔵';
+  return{kind:'more',story:[`${A} has ${x} marbles.`,`${B} has ${d} more marbles than ${A}.`,`How many marbles do they have together?`],q:2,
+   frames:[{s:0,rows:[Array(x).fill(e)],lab:[A],cap:`${A} has ${x}.`},{s:1,rows:[Array(x).fill(e),[...Array(x).fill(e),...Array(d).fill('n'+e)]],lab:[A,B],cap:`${B} has the same as ${A}, and ${d} more. ${x} and ${d} more is ${y}.`},{s:2,rows:[Array(x).fill('h'+e),Array(y).fill('h'+e)],lab:[A,B],cap:`Put them together. ${x} + ${y} = ${t}.`}],
+   ...numSet(t,[y,x+d,x*2,t+d]),why:`${B} has ${x} and ${d} more, so ${B} has ${y}. Together ${x} + ${y} = ${t}.`}},
+ ()=>{const n=ri(2,4),k=ri(2,5),[pl,e,box,cn]=pk([['plates','🍪','cookies','🍽️'],['bags','🍎','apples','🛍️'],['nests','🥚','eggs','🪺']]),L=Array(n).fill(cn),t=n*k;
+  return{kind:'groups',story:[`There are ${n} ${pl}.`,`Each one has ${k} ${box}.`,`How many ${box} are there in all?`],q:2,
+   frames:[{s:0,grp:1,lab:L,rows:Array(n).fill([]),cap:`Draw ${n} ${pl}.`},{s:1,grp:1,lab:L,rows:Array(n).fill(Array(k).fill(e)),cap:`Put ${k} in each one.`},{s:2,grp:1,lab:L,rows:Array(n).fill(Array(k).fill('h'+e)),cap:`Count by ${k}s: ${[...Array(n)].map((_,i)=>k*(i+1)).join(', ')}. There are ${t}.`}],
+   ...numSet(t,[n+k,t+k,t-k,k]),why:`${n} groups of ${k}. Count by ${k}s: ${[...Array(n)].map((_,i)=>k*(i+1)).join(', ')}. That is ${t}.`}},
+ ()=>{const[A,B]=names(2),[it,e]=pk(IT),y=ri(3,6),d=ri(2,4),x=y+d;
+  return{kind:'fewer',story:[`${A} has ${x} ${it}.`,`${B} has ${y} ${it}.`,`How many more ${it} does ${A} have than ${B}?`],q:2,
+   frames:[{s:0,rows:[Array(x).fill(e)],lab:[A],cap:`${A} has ${x}.`},{s:1,rows:[Array(x).fill(e),Array(y).fill(e)],lab:[A,B],cap:`${B} has ${y}. Line them up, one under the other.`},{s:2,rows:[[...Array(y).fill(e),...Array(d).fill('h'+e)],Array(y).fill(e)],lab:[A,B],cap:`Find the ones with no partner. ${A} has ${d} more.`}],
+   ...numSet(d,[x,y,x+y,d+2]),why:`Line them up. ${y} of ${A}'s ${it} have a partner. The other ${d} do not. ${x} take away ${y} is ${d}.`}}
+];
+const STEPS=['Listen','Question','Numbers','Picture','Answer'];
+let SQ=null,sStep=0,sFrame=0,sFound=new Set();
+const sents=q=>q.story.map((t,i)=>`<span class="sent" data-s="${i}">${t.split(' ').map(w=>/^\d+$/.test(w.replace(/[.,?]/g,''))?`<span class="num">${w}</span>`:w).join(' ')}</span>`).join(' ');
+const sRows=f=>`<div class="srows">${f.rows.map((r,ri)=>`<div class="srow${f.grp?' grp':''}">${f.lab?`<b>${f.lab[ri]}</b>`:''}<span>${r.map(t=>{const c=t[0]==='x'?'x':t[0]==='n'?'n':t[0]==='h'?'h':'';return`<i class="${c}">${c?t.slice(1):t}</i>`}).join('')}</span></div>`).join('')}</div>`;
+function newStory(){const k=S.sk=((S.sk||0)+1)%SGEN.length;SQ=SGEN[k]();sStep=0;sFrame=0;sFound=new Set();save();showStory()}
+function showStory(){if(!SQ){newStory();return}const q=SQ,el=$('#pq'),nums=q.story.join(' ').match(/\d+/g)||[];
+  el.innerHTML=`<div class="qhead"><span class="pts">Story steps</span><button class="say" id="ssay">Read to me</button></div>
+  <div class="steps">${STEPS.map((t,i)=>`<span class="${i<sStep?'done':i===sStep?'now':''}">${i+1} ${t}</span>`).join('')}</div>
+  <p class="story qt">${sents(q)}</p><div id="sbody"></div>`;
+  $('#ssay').onclick=()=>say(q.story.join(' '));
+  const st=el.querySelector('.story'),B=$('#sbody'),next=(t='Next step ▶')=>`<button class="go" id="snext">${t}</button>`,go=()=>{if(mode!=='story')return;sStep++;showStory()};
+  if(sStep>0)st.querySelector(`[data-s="${q.q}"]`).classList.add('ask');
+  if(sStep>2)st.querySelectorAll('.num').forEach(n=>n.classList.add('on'));
+  if(sStep===0){B.innerHTML=`<p class="shint">Listen to the whole story. You can hear it again.</p>${next('I heard it ▶')}`;say(q.story.join(' '));$('#snext').onclick=go}
+  else if(sStep===1){B.innerHTML='<p class="shint">Which sentence asks the question? Tap it.</p>';
+   st.querySelectorAll('.sent').forEach(s=>{s.classList.add('tap');s.onclick=()=>{if(+s.dataset.s===q.q){s.classList.add('ask');say('Yes! This is the question. '+q.story[q.q]);later(go,1600)}else{s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');say('That part tells the story. Look for the sentence with a question mark.')}}})}
+  else if(sStep===2){B.innerHTML=`<p class="shint">Tap every number in the story. <b id="nleft"></b></p>`;
+   const left=()=>$('#nleft').textContent=`${sFound.size} of ${nums.length} found`;left();
+   st.querySelectorAll('.num').forEach((n,i)=>{if(sFound.has(i))n.classList.add('on');n.classList.add('tap');n.onclick=e=>{e.stopPropagation();if(sFound.has(i))return;sFound.add(i);n.classList.add('on');say(n.textContent.replace(/[.,?]/g,''));left();
+     if(sFound.size===nums.length){say('You found all the numbers!');later(go,1300)}}});
+   st.querySelectorAll('.sent').forEach(s=>s.onclick=()=>say('Look for numbers, like 3 or 7.'))}
+  else if(sStep===3){const f=q.frames[sFrame],last=sFrame===q.frames.length-1;
+   st.querySelectorAll('.sent').forEach(s=>s.classList.toggle('lit',+s.dataset.s===f.s));
+   B.innerHTML=`<div class="spic">${sRows(f)}</div><p class="scap">${f.cap}</p><div class="ctrls">${sFrame?'<button id="sback">◀ Back</button>':''}${last?next('Choose the answer ▶'):'<button class="go" id="sfr">Next picture ▶</button>'}</div>`;
+   say(f.cap);if(sFrame)$('#sback').onclick=()=>{sFrame--;showStory()};
+   if(last)$('#snext').onclick=go;else $('#sfr').onclick=()=>{sFrame++;showStory()}}
+  else{const box=document.createElement('div');B.appendChild(box);
+   mcq(box,{text:q.story[q.q],opts:q.opts,ans:q.ans,why:q.why,id:'Y'+q.story.join('').replace(/\W/g,'').slice(0,40)},ok=>stat('Word problems',ok));
+   box.querySelector('.qhead').remove();box.querySelector('.qt').remove();
+   const w=box.querySelector('.why');w.insertAdjacentHTML('beforeend','<button class="go" id="snew">New story ▶</button>');$('#snew').onclick=newStory}}
 let cur=0,mode=S.mode||'set';
 const CATS=['Counting','Shapes and space','Logic','Word problems','Patterns and codes','Position and time'];
 function score(){let p=0;PQ.forEach((q,i)=>{if(S.ans[i]===true)p+=q.pts});$('#score').textContent=`${p} / 96 points`}
 function nums(){$('#qnums').innerHTML=PQ.map((q,i)=>`<button class="${i===cur?'cur':''} ${S.ans[i]===true?'r':S.ans[i]===false?'x':''}" data-i="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join('');
   $('#qnums').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;showQ()})}
 function stat(c,ok){const t=S.stat[c]||(S.stat[c]={t:0,r:0});t.t++;if(ok)t.r++;save()}
-function setMode(m){mode=S.mode=m;save();$('#mset').classList.toggle('on',m==='set');$('#mmix').classList.toggle('on',m==='mix');['#qnums','#preset','#pprev'].forEach(x=>$(x).hidden=m!=='set');$('#mcats').hidden=m!=='mix';mcats();showQ()}
+const PNOTE={set:'24 questions like the US contest for grades 1 and 2: 8 worth 3 points, 8 worth 4, 8 worth 5. 96 points in all. Points count on the first try only.',mix:'A new question every time. Kinds Ray knows well show up less. Tricky kinds come back more often.',story:'Solve word problems one step at a time: listen, find the question, find the numbers, make a picture, then answer.'};
+function setMode(m){mode=S.mode=m;save();$('#pnote').textContent=PNOTE[m];$('#mset').classList.toggle('on',m==='set');$('#mmix').classList.toggle('on',m==='mix');$('#mstory').classList.toggle('on',m==='story');['#qnums','#preset','#pprev'].forEach(x=>$(x).hidden=m!=='set');$('#mcats').hidden=m!=='mix';mcats();showQ()}
 function mcats(){const c=S.mcat||'All';$('#mcats').innerHTML=['All',...CATS].map(k=>`<button class="${k===c?'on':''}" data-c="${k}">${k==='All'?'All kinds':k}</button>`).join('');
   $('#mcats').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.mcat=b.dataset.c;save();mcats();if(gq&&(S.mcat==='All'||gq.cat===S.mcat))return;nextGen();showQ()})}
-$('#mset').onclick=()=>setMode('set');$('#mmix').onclick=()=>setMode('mix');
-function showQ(){if(mode==='mix'){const q=gq||nextGen();$('#score').textContent='Smart mix';mcq($('#pq'),q,ok=>{stat(q.cat,ok);kNote(q.kind,ok,q.retry)});$('#pq .pts').textContent=q.retry?`${q.pts} points · one more try at this kind`:`${q.pts} points`;$('#tip').innerHTML=wordsHTML(q.tip);return}
+$('#mstory').onclick=()=>setMode('story');$('#mset').onclick=()=>setMode('set');$('#mmix').onclick=()=>setMode('mix');
+const STIP='1. Listen to the whole story. 2. Find the question. 3. Find the numbers. 4. Make a picture. 5. Then choose the answer.';
+function showQ(){if(mode==='story'){$('#score').textContent='Story steps';$('#tip').innerHTML='<ol class="stips">'+STIP.split(/\d\. /).slice(1).map(t=>`<li>${wordsHTML(t.trim())}</li>`).join('')+'</ol>';$('#pnext').textContent='New story';showStory();return}
+  $('#pnext').textContent='Next question';
+  if(mode==='mix'){const q=gq||nextGen();$('#score').textContent='Smart mix';mcq($('#pq'),q,ok=>{stat(q.cat,ok);kNote(q.kind,ok,q.retry)});$('#pq .pts').textContent=q.retry?`${q.pts} points · one more try at this kind`:`${q.pts} points`;$('#tip').innerHTML=wordsHTML(q.tip);return}
   const q=PQ[cur];q.id='P'+cur;nums();score();
   mcq($('#pq'),q,ok=>{if(S.ans[cur]===undefined){S.ans[cur]=ok;save();nums();score();prog()}});
   $('#pq .pts').textContent=`Question ${cur+1} · ${q.pts} points`;
   $('#tip').innerHTML=wordsHTML(q.tip)}
-$('#pnext').onclick=()=>{if(mode==='mix')nextGen();else cur=(cur+1)%PQ.length;showQ()};
+$('#pnext').onclick=()=>{if(mode==='story'){newStory();return}if(mode==='mix')nextGen();else cur=(cur+1)%PQ.length;showQ()};
 $('#pprev').onclick=()=>{cur=(cur+PQ.length-1)%PQ.length;showQ()};
 $('#preset').onclick=()=>{S.ans={};save();cur=0;showQ();prog()};
 
