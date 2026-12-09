@@ -313,7 +313,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const clean=w=>w.toLowerCase().replace(/[^a-z0-9']/g,'');
 
 /* ---------- state ---------- */
-let S={rate:.72,ans:{},hunt:0,lab:0,days:{},stars:0,stat:{},mode:'set'};
+let S={rate:.55,ans:{},hunt:0,lab:0,days:{},stars:0,stat:{},mode:'set'};
 const save=()=>{try{localStorage.setItem('mkLab',JSON.stringify(S))}catch(e){};if(typeof syncPush==='function')syncPush()};
 try{const d=JSON.parse(localStorage.getItem('mkLab')||'null');if(d)S=Object.assign(S,d)}catch(e){}
 window.claude?.hot?.snapshot?.(()=>S);
@@ -361,7 +361,11 @@ function say(text,onword,onend){
 const wordsHTML=t=>{let o='',m,re=/\S+|\s+/g;while(m=re.exec(t))o+=/\s/.test(m[0])?m[0]:`<span class="w" data-s="${m.index}" data-l="${m[0].length}">${esc(m[0])}</span>`;return o};
 function readOut(el,text){const sp=[...el.querySelectorAll('.w')];say(text,i=>sp.forEach(s=>s.classList.toggle('on',+s.dataset.s<=i&&i<+s.dataset.s+ +s.dataset.l)),()=>sp.forEach(s=>s.classList.remove('on')))}
 document.addEventListener('click',e=>{const w=e.target.closest('.readable .w');if(w&&!w.closest('.hunt'))say(w.textContent.replace(/[^\w'-]/g,''))});
-const rateLbl=()=>$('#rate').textContent=S.rate<.8?'Slow voice':'Normal voice';rateLbl();$('#rate').onclick=()=>{S.rate=S.rate<.8?.92:.72;rateLbl();save();say('This is my reading speed.')};
+/* three speeds; old saved speeds (.72 / .92) move to the new slower ones */
+const RATES=[[.42,'Very slow voice'],[.55,'Slow voice'],[.75,'Normal voice']];
+if(![.42,.55,.75].includes(S.rate))S.rate=S.rate>.8?.75:.55;
+const rateLbl=()=>$('#rate').textContent=(RATES.find(r=>r[0]===S.rate)||RATES[1])[1];rateLbl();
+$('#rate').onclick=()=>{const i=RATES.findIndex(r=>r[0]===S.rate);S.rate=RATES[(i+1)%RATES.length][0];rateLbl();save();say('This is my reading speed.')};
 
 /* ---------- drawing helpers ---------- */
 const COL={red:'#f0433a',blue:'#3fa9f5',green:'#1fae5b',gold:'#ffc21a',purple:'#9b5de5',orange:'#ff8a1f',pink:'#ff3d7f',gray:'#a7a39b'};
