@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kangaroo Math Lab</title>
+<meta name="claude:search" content="An interactive practice app for young children preparing for the Math Kangaroo contest at the grade 1 and 2 level. Children play with animated shape labs (mirror, folding paper, turning shapes, cube stacks, cutting cake, stacked cards), learn key English question words with read-aloud, and answer contest-style multiple-choice questions worth 3, 4 or 5 points. Bright, touch-friendly, tablet-first, like a math olympiad workbook turned into a game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE children's activity book: bright, friendly, big touch targets
+   IDEA a kangaroo's sticker workbook: each page is a hands-on lab you poke and watch move
+   PICTURE outback scene with a hopping kangaroo on home; on every lab the moving model is the picture
+   COLOUR white ground, kangaroo orange band, sky blue, berry pink, grass green, sun yellow
+   TYPE Fredoka for titles and buttons, Nunito for reading text
+   LAYOUT laptop/iPad: lab model left, try-it question right; phone: stacked, model first */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16151c);--ink:light-dark(#1f1c2b,#f5f1ea);--soft:light-dark(#6a6478,#b9b2c6);--card:light-dark(#fff6ea,#24212d);--card2:light-dark(#eef7ff,#1d2533);--line:light-dark(#f1d9bd,#3b3646);--roo:#ff8a1f;--roo2:#e0690b;--sky:#3fa9f5;--pink:#ff3d7f;--ok:#1fae5b;--no:#f0433a;--sun:#ffc21a;--paper:light-dark(#ffffff,#f4efe6)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,button,.tag{font-family:Fredoka,Nunito,system-ui,sans-serif}
+h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,34px);line-height:1.1;margin:0 0 8px}
+h3{font-size:21px;margin:0 0 6px}
+p{margin:0 0 12px}
+button{font-size:18px;font-weight:600;border:0;border-radius:16px;min-height:48px;padding:8px 18px;cursor:pointer;color:var(--ink);background:var(--card);box-shadow:inset 0 -3px 0 rgba(0,0,0,.12);touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+button:active{transform:translateY(2px);box-shadow:none}
+.go{background:var(--roo);color:#1f1c2b}
+.blue{background:var(--sky);color:#fff}
+.top{background:var(--roo);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(4vw,16px)}
+.brand{display:flex;align-items:center;gap:8px;font:700 22px Fredoka,sans-serif;color:#1f1c2b;text-decoration:none;margin-right:auto}
+.brand svg{width:44px;height:44px}
+.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nav a{font:600 17px Fredoka,sans-serif;color:#1f1c2b;text-decoration:none;padding:9px 14px;border-radius:14px;min-height:44px;display:flex;align-items:center}
+.nav a.on{background:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.voice{display:flex;align-items:center;gap:6px;font:600 15px Fredoka,sans-serif;color:#1f1c2b}
+.voice button{min-height:40px;padding:4px 12px;font-size:15px;background:rgba(255,255,255,.55)}
+.voice button.on{background:#fff}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.view{display:none}
+.view.on{display:block}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:center}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--card);border-radius:12px;padding:6px 12px;font-size:16px;font-weight:600;white-space:nowrap}
+.count{font:700 clamp(40px,6vw,64px)/1 Fredoka,sans-serif;color:var(--roo2)}
+.scene{border-radius:28px;overflow:hidden;aspect-ratio:16/10;background:linear-gradient(#8fd3ff,#d9f1ff)}
+.scene svg{width:100%;height:100%;display:block}
+.hop{animation:hop 1.6s ease-in-out infinite;transform-origin:50% 100%;transform-box:fill-box}
+@keyframes hop{0%,100%{transform:translate(0,0)}40%{transform:translate(18px,-46px) rotate(-6deg)}70%{transform:translate(30px,0)}}
+.doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.door{display:block;text-decoration:none;color:var(--ink);border-radius:24px;padding:20px;min-height:200px;position:relative;overflow:hidden}
+.door svg{width:110px;height:84px;display:block;margin-bottom:8px}
+.door p{color:var(--ink);opacity:.85;margin:0}
+.d1{background:light-dark(#dff1ff,#1b2a3a)}
+.d2{background:light-dark(#ffe1ec,#371d29)}
+.d3{background:light-dark(#dcf5e6,#17301f)}
+.prog{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px 24px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.5em;align-items:center;gap:10px;font-size:16px}
+.bar i{display:block;height:14px;border-radius:8px;background:var(--card);overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--ok);border-radius:8px}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scroll-snap-type:x mandatory}
+.chips button{flex:none;scroll-snap-align:start}
+.chips button.on{background:var(--sky);color:#fff}
+.lab{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.panel{background:var(--card);border-radius:24px;padding:18px}
+.panel.q{background:var(--card2)}
+.stage{background:var(--paper);border-radius:18px;padding:12px;display:grid;place-items:center;min-height:260px;color:#1f1c2b;position:relative;overflow:hidden}
+.stage svg{max-width:100%;height:auto;display:block}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.ctrls .big{font:700 22px Fredoka,sans-serif;margin-left:auto;white-space:nowrap}
+.readable .w{border-radius:6px;padding:0 1px;cursor:pointer}
+.readable .w.on{background:var(--sun);color:#1f1c2b}
+.say{background:var(--sun);color:#1f1c2b;min-height:44px;font-size:16px;padding:6px 14px}
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.pts{font:600 16px Fredoka,sans-serif;background:var(--roo);color:#1f1c2b;border-radius:10px;padding:4px 10px;white-space:nowrap}
+.qt{font-size:20px;line-height:1.5;font-weight:700}
+.qfig{background:var(--paper);border-radius:14px;padding:10px;margin-bottom:12px;display:grid;place-items:center;color:#1f1c2b}
+.qfig svg{max-width:100%;height:auto}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.opt{display:flex;align-items:center;gap:10px;text-align:left;background:var(--bg);border:2px solid var(--line);box-shadow:none;min-height:60px;font-family:Nunito,sans-serif;font-size:19px;font-weight:700}
+.opt b{font:700 18px Fredoka,sans-serif;flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--card)}
+.opt span{display:flex;align-items:center;flex-wrap:wrap}
+.opt svg{max-width:100%;height:auto}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--bg))}
+.opt.ok b{background:var(--ok);color:#fff}
+.opt.no{border-color:var(--no);opacity:.55}
+.opt.no b{background:var(--no);color:#fff}
+.why{margin-top:12px;background:var(--bg);border-radius:14px;padding:12px 14px;border:2px dashed var(--ok)}
+.why p{margin:0 0 8px}
+.mirror{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap;width:100%}
+.mcard{font:700 clamp(38px,7vw,64px)/1 Fredoka,sans-serif;background:#fff;border:4px solid #1f1c2b;border-radius:16px;padding:16px 22px;color:#1f1c2b}
+.glass{background:linear-gradient(120deg,#cfefff,#f5fbff 45%,#bfe6ff);border:6px solid #9aa9b8;border-radius:20px;padding:16px 22px;font:700 clamp(38px,7vw,64px)/1 Fredoka,sans-serif;color:#1f1c2b;min-width:6em;text-align:center}
+.glass span{display:inline-block;transition:transform 1s cubic-bezier(.5,0,.3,1.3)}
+.glass.flip span{transform:scaleX(-1)}
+.fl{transition:transform 1s ease-in-out;transform-box:view-box;transform-origin:150px 0}
+.turnbox{transition:transform .8s cubic-bezier(.4,0,.3,1.4)}
+.iso .layer{transition:transform .9s cubic-bezier(.4,0,.3,1.3)}
+.cards{position:relative;width:min(100%,420px);aspect-ratio:4/3}
+.pc{position:absolute;border:3px solid #1f1c2b;border-radius:10px;display:grid;place-items:center;font:700 26px Fredoka,sans-serif;color:#1f1c2b;cursor:pointer;transition:transform .6s,opacity .6s}
+.pc.gone{transform:translateY(-120%) rotate(-12deg);opacity:0;pointer-events:none}
+.shake{animation:shake .4s}
+@keyframes shake{25%{translate:-8px 0}75%{translate:8px 0}}
+.pop{animation:pop .5s backwards}
+@keyframes pop{from{transform:scale(0)}}
+.wcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(12.5em,1fr));gap:12px}
+.wc{background:var(--card);border-radius:20px;padding:14px;text-align:left;display:block;width:100%;min-height:0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.wc strong{font:700 26px Fredoka,sans-serif;display:block}
+.wc .pic{background:var(--paper);border-radius:12px;padding:8px;margin:8px 0;display:grid;place-items:center;height:96px}
+.wc .pic svg{max-height:80px;width:auto;max-width:100%}
+.wc small{font:500 15px Nunito,sans-serif;color:var(--soft);display:block}
+.hunt .w{border-bottom:3px dotted transparent}
+.hunt .w.found{background:var(--sun);color:#1f1c2b;border-bottom-color:var(--roo2)}
+.need{font:600 17px Fredoka,sans-serif;color:var(--soft);margin-bottom:10px}
+.qnums{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.qnums button{min-width:48px;padding:6px 10px}
+.qnums button.cur{background:var(--sky);color:#fff}
+.qnums button.r{box-shadow:inset 0 -4px 0 var(--ok)}
+.qnums button.x{box-shadow:inset 0 -4px 0 var(--no)}
+.score{font:700 22px Fredoka,sans-serif}
+.sym{font-variant-emoji:text;letter-spacing:.08em}
+.note{font-size:15px;color:var(--soft)}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(92vw,560px);background:#1f1c2b;color:#fff;border-radius:16px;padding:12px 16px;font-size:16px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+@media(max-width:860px){.hero,.lab{grid-template-columns:minmax(0,1fr)}.doors{grid-template-columns:minmax(0,1fr)}.door{min-height:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:center}.door svg{margin:0}}
+@media(max-width:600px){.voice span{display:none}.brand{font-size:19px}.brand svg{width:36px;height:36px}.nav{gap:2px}.nav a{padding:6px 9px;font-size:15px;min-height:40px}.voice button{min-height:36px}.qt{font-size:19px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#roo"/></svg>Kangaroo Math Lab</a>
+  <nav class="nav">
+    <a href="#home" data-v="home">Home</a>
+    <a href="#shape-lab" data-v="shape-lab">Shape Lab</a>
+    <a href="#word-detective" data-v="word-detective">Word Detective</a>
+    <a href="#practice" data-v="practice">Practice</a>
+  </nav>
+  <div class="voice"><span>Voice</span><button data-rate=".72" class="on">Slow</button><button data-rate=".92">Normal</button></div>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="roo">
+    <path d="M80 150C48 160 24 176 6 197C32 192 60 180 96 167Z" fill="#e0690b"/>
+    <ellipse cx="128" cy="86" rx="15" ry="24" transform="rotate(32 128 86)" fill="#ff8a1f"/>
+    <ellipse cx="106" cy="128" rx="36" ry="47" transform="rotate(-24 106 128)" fill="#ff8a1f"/>
+    <ellipse cx="116" cy="134" rx="17" ry="31" transform="rotate(-24 116 134)" fill="#ffd2a1"/>
+    <ellipse cx="92" cy="160" rx="31" ry="23" fill="#e0690b"/>
+    <path d="M86 174L152 184Q160 191 150 195L82 191Z" fill="#c95a08"/>
+    <path d="M128 110Q148 114 154 128" stroke="#e0690b" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M124 52Q112 20 120 8Q134 22 136 48Z" fill="#e0690b"/>
+    <path d="M134 50Q128 18 138 6Q150 22 146 50Z" fill="#ff8a1f"/>
+    <path d="M138 24Q138 16 141 12Q146 22 143 38Z" fill="#ffd2a1"/>
+    <ellipse cx="142" cy="64" rx="23" ry="17" transform="rotate(14 142 64)" fill="#ff8a1f"/>
+    <ellipse cx="162" cy="72" rx="15" ry="9" transform="rotate(14 162 72)" fill="#ff9d42"/>
+    <circle cx="175" cy="73" r="4.5" fill="#1f1c2b"/>
+    <circle cx="148" cy="60" r="4" fill="#1f1c2b"/><circle cx="149.3" cy="58.6" r="1.3" fill="#fff"/>
+  </g>
+</defs></svg>
+
+<div id="toast" class="toast" role="status" hidden>No sound? This browser is not letting the page talk. Open the page in Safari on the iPad, or in Chrome or Safari on a computer, and check the volume and the silent switch.</div>
+<main>
+<!-- HOME -->
+<section class="view" id="v-home">
+  <div class="band"><div class="wrap hero">
+    <div>
+      <h1>Hi Ray! Ready to hop into math?</h1>
+      <p>Play with shapes, find the clue words, and try contest-style questions. Tap any word to hear it.</p>
+      <div class="count" id="days">--</div>
+      <p class="note" id="daysl">days until the Math Kangaroo contest on Thursday, March 18, 2027</p>
+      <div class="facts"><span class="tag">24 questions</span><span class="tag">75 minutes</span><span class="tag">3, 4 or 5 points each</span><span class="tag">96 points max</span></div>
+    </div>
+    <div class="scene"><svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMax slice" aria-label="A kangaroo hopping across red desert hills">
+      <circle cx="540" cy="80" r="46" fill="#ffd23f"/><circle cx="540" cy="80" r="64" fill="#ffd23f" opacity=".25"/>
+      <ellipse cx="120" cy="90" rx="60" ry="18" fill="#fff" opacity=".85"/><ellipse cx="160" cy="78" rx="40" ry="16" fill="#fff" opacity=".85"/>
+      <path d="M0 270Q120 200 260 250T520 230T640 240V400H0Z" fill="#f2a65a"/>
+      <path d="M0 300Q160 250 330 300T640 280V400H0Z" fill="#e07b39"/>
+      <path d="M0 330Q200 300 400 335T640 325V400H0Z" fill="#c4572a"/>
+      <g fill="#3d8b4f"><circle cx="520" cy="250" r="26"/><circle cx="548" cy="236" r="22"/><circle cx="500" cy="236" r="18"/></g>
+      <rect x="518" y="255" width="8" height="45" fill="#7a4b2a"/>
+      <ellipse cx="270" cy="362" rx="80" ry="10" fill="#8f3c1c" opacity=".45"/>
+      <g class="hop"><svg x="170" y="170" width="190" height="190" viewBox="0 0 200 200"><use href="#roo"/></svg></g>
+      <g font-family="Fredoka" font-weight="700" fill="#1f1c2b"><text x="40" y="380" font-size="28">3</text><text x="88" y="372" font-size="28">+</text><text x="120" y="384" font-size="28">4</text></g>
+    </svg></div>
+  </div></div>
+  <div class="band" style="padding-top:0"><div class="wrap">
+    <div class="doors">
+      <a class="door d1" href="#shape-lab"><svg viewBox="0 0 110 84"><g transform="translate(10 4)"><path d="M30 10L54 22L30 34L6 22Z" fill="#8fd0ff"/><path d="M6 22L30 34V62L6 50Z" fill="#3fa9f5"/><path d="M54 22L30 34V62L54 50Z" fill="#1f7fc4"/><path d="M62 40L86 52L62 64L38 52Z" fill="#ffc21a" opacity=".9"/></g></svg><div><h3>Shape Lab</h3><p>Mirror, fold, turn, stack and cut. Watch shapes move.</p></div></a>
+      <a class="door d2" href="#word-detective"><svg viewBox="0 0 110 84"><circle cx="44" cy="38" r="26" fill="none" stroke="#ff3d7f" stroke-width="9"/><path d="M62 56L92 78" stroke="#ff3d7f" stroke-width="11" stroke-linecap="round"/><text x="44" y="46" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="22" fill="#1f1c2b">not</text></svg><div><h3>Word Detective</h3><p>Learn the clue words: between, fewer, twice, not, only.</p></div></a>
+      <a class="door d3" href="#practice"><svg viewBox="0 0 110 84"><rect x="8" y="10" width="94" height="64" rx="12" fill="#fff"/><g font-family="Fredoka" font-weight="700" font-size="18"><circle cx="28" cy="42" r="13" fill="#1fae5b"/><text x="28" y="48" text-anchor="middle" fill="#fff">A</text><circle cx="58" cy="42" r="13" fill="#e8e3da"/><text x="58" y="48" text-anchor="middle" fill="#1f1c2b">B</text><circle cx="88" cy="42" r="13" fill="#e8e3da"/><text x="88" y="48" text-anchor="middle" fill="#1f1c2b">C</text></g></svg><div><h3>Practice</h3><p>15 new contest-style questions with 3, 4 and 5 points.</p></div></a>
+    </div>
+    <h2 style="margin-top:32px">How Ray is doing</h2>
+    <p class="note" id="pnote">First try answers in Practice. Each bar is one kind of question.</p>
+    <div class="prog" id="prog"></div>
+  </div></div>
+</section>
+
+<!-- SHAPE LAB -->
+<section class="view" id="v-shape-lab"><div class="band"><div class="wrap">
+  <h2>Shape Lab</h2>
+  <div class="chips" id="labchips"></div>
+  <div class="lab">
+    <div class="panel">
+      <div class="qhead"><h3 id="labtitle"></h3><button class="say" id="labsay">Read to me</button></div>
+      <p class="readable" id="labintro"></p>
+      <div class="stage" id="stage"></div>
+      <div class="ctrls" id="ctrls"></div>
+    </div>
+    <div class="panel q" id="labq"></div>
+  </div>
+</div></div></section>
+
+<!-- WORD DETECTIVE -->
+<section class="view" id="v-word-detective"><div class="band"><div class="wrap">
+  <h2>Word Detective</h2>
+  <p>Contest questions hide little clue words. Find them first, then solve.</p>
+  <div class="chips"><button id="tabhunt" class="on">Clue hunt</button><button id="tabcards">Word cards</button></div>
+  <div id="huntbox" class="lab">
+    <div class="panel q">
+      <div class="qhead"><span class="pts" id="huntn">Clue 1 of 10</span><button class="say" id="huntsay">Read to me</button></div>
+      <p class="need" id="huntneed"></p>
+      <p class="qt readable hunt" id="hunttext"></p>
+      <div id="huntopts"></div>
+      <div class="ctrls"><button id="huntprev">Back</button><button class="go" id="huntnext">Next clue</button></div>
+    </div>
+    <div class="panel">
+      <h3>How to play</h3>
+      <p class="readable" id="howto">Listen to the question. Tap the clue words. The clue words tell you what to look for. When you find all of them, the answers open.</p>
+      <p class="note">Tapping a word that is not a clue just says the word. There is no penalty.</p>
+      <h3 style="margin-top:14px">Clue words found</h3>
+      <div class="facts" id="foundlist"></div>
+    </div>
+  </div>
+  <div id="cardbox" class="wcards" hidden></div>
+</div></div></section>
+
+<!-- PRACTICE -->
+<section class="view" id="v-practice"><div class="band"><div class="wrap">
+  <div class="qhead"><h2>Practice</h2><span class="score" id="score">0 / 60 points</span></div>
+  <p class="note">New questions in the Math Kangaroo style. Points count on the first try. Tap any word to hear it.</p>
+  <div class="qnums" id="qnums"></div>
+  <div class="lab">
+    <div class="panel q" id="pq"></div>
+    <div class="panel">
+      <h3>Tips for this kind</h3>
+      <p class="readable" id="tip"></p>
+      <div class="ctrls"><button id="pprev">Back</button><button class="go" id="pnext">Next question</button><button id="preset">Start over</button></div>
+    </div>
+  </div>
+</div></div></section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clean=w=>w.toLowerCase().replace(/[^a-z0-9']/g,'');
+
+/* ---------- state ---------- */
+let S={rate:.72,ans:{},hunt:0,found:{},lab:0};
+const save=()=>{try{localStorage.setItem('mkLab',JSON.stringify(S))}catch(e){}};
+try{const d=JSON.parse(localStorage.getItem('mkLab')||'null');if(d)S=Object.assign(S,d)}catch(e){}
+window.claude?.hot?.snapshot?.(()=>S);
+
+/* ---------- speech ---------- */
+const syn=window.speechSynthesis;let voice=null;
+const pick=()=>{const v=syn?syn.getVoices():[];voice=v.find(x=>/en[-_]US/i.test(x.lang)&&/Samantha|Ava|Allison|Google US|Aria|Jenny/i.test(x.name))||v.find(x=>/en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null};
+if(syn){pick();syn.onvoiceschanged=pick}
+let wd=0;
+function noSound(){const t=$('#toast');t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,6000)}
+function say(text,onword,onend){
+  if(!syn){noSound();return}
+  const go=()=>{try{const u=new SpeechSynthesisUtterance(text);u.lang='en-US';if(voice)u.voice=voice;u.rate=S.rate;u.pitch=1.05;let started=false;
+    u.onstart=()=>{started=true;$('#toast').hidden=true};
+    if(onword)u.onboundary=e=>onword(e.charIndex);u.onend=u.onerror=()=>onend&&onend();
+    syn.speak(u);syn.resume();clearTimeout(wd);wd=setTimeout(()=>{if(!started){syn.cancel();noSound();onend&&onend()}},2500)}catch(e){noSound()}};
+  if(syn.speaking||syn.pending){syn.cancel();setTimeout(go,120)}else go();
+}
+const wordsHTML=t=>{let o='',m,re=/\S+|\s+/g;while(m=re.exec(t))o+=/\s/.test(m[0])?m[0]:`<span class="w" data-s="${m.index}" data-l="${m[0].length}">${esc(m[0])}</span>`;return o};
+function readOut(el,text){const sp=[...el.querySelectorAll('.w')];say(text,i=>sp.forEach(s=>s.classList.toggle('on',+s.dataset.s<=i&&i<+s.dataset.s+ +s.dataset.l)),()=>sp.forEach(s=>s.classList.remove('on')))}
+document.addEventListener('click',e=>{const w=e.target.closest('.readable .w');if(w&&!w.closest('.hunt'))say(w.textContent.replace(/[^\w'-]/g,''))});
+document.querySelectorAll('.voice button').forEach(b=>{b.classList.toggle('on',+b.dataset.rate===S.rate);b.onclick=()=>{S.rate=+b.dataset.rate;document.querySelectorAll('.voice button').forEach(x=>x.classList.toggle('on',x===b));save();say('This is my reading speed.')}});
+
+/* ---------- drawing helpers ---------- */
+const COL={red:'#f0433a',blue:'#3fa9f5',green:'#1fae5b',gold:'#ffc21a',purple:'#9b5de5',orange:'#ff8a1f',pink:'#ff3d7f',gray:'#a7a39b'};
+function shape(k,x,y,r,col){
+  const c=COL[col]||col||'#1f1c2b';
+  if(k==='c')return `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+  if(k==='s')return `<rect x="${x-r*.9}" y="${y-r*.9}" width="${r*1.8}" height="${r*1.8}" rx="3" fill="${c}"/>`;
+  if(k==='t')return `<path d="M${x} ${y-r}L${x+r} ${y+r*.75}L${x-r} ${y+r*.75}Z" fill="${c}"/>`;
+  if(k==='st'){let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;p+=(i?'L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}return `<path d="${p}Z" fill="${c}"/>`}
+  if(k==='m')return `<path d="M${x+r*.3} ${y-r}A${r} ${r} 0 1 0 ${x+r*.3} ${y+r}A${r*.75} ${r*.75} 0 1 1 ${x+r*.3} ${y-r}Z" fill="${c}"/>`;
+  return '';
+}
+/* rows: array of rows; token "c:red", "L:A:blue" (letter), "_" (empty slot), prefix "x:" crosses it out */
+function grid(rows,o={}){
+  const r=o.r||15,g=o.g||10,d=2*r+g,n=Math.max(...rows.map(x=>x.length)),W=n*d+g,H=rows.length*d+g;
+  const hi=new Set((o.hi||[]).map(String));let s='';
+  rows.forEach((row,ri)=>row.forEach((t,ci)=>{
+    const x=g+r+ci*d,y=g+r+ri*d;
+    if(hi.has(ri+','+ci)||(o.hiRows||[]).includes(ri)||(o.hiCols||[]).includes(ci))s+=`<rect x="${x-r-4}" y="${y-r-4}" width="${2*r+8}" height="${2*r+8}" rx="9" fill="none" stroke="#ff8a1f" stroke-width="4"/>`;
+    let x2=t.startsWith('x:');if(x2)t=t.slice(2);
+    const p=t.split(':');
+    if(t==='_')s+=`<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" rx="6" fill="none" stroke="#a7a39b" stroke-width="3" stroke-dasharray="5 4"/>`;
+    else if(p[0]==='L')s+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${COL[p[2]]||'#3fa9f5'}"/><text x="${x}" y="${y+r*.38}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${r*1.1}" fill="#fff">${p[1]}</text>`;
+    else s+=shape(p[0],x,y,r,p[1]);
+    if(x2)s+=`<path d="M${x-r} ${y-r}L${x+r} ${y+r}M${x+r} ${y-r}L${x-r} ${y+r}" stroke="#1f1c2b" stroke-width="4" stroke-linecap="round"/>`;
+  }));
+  if(o.split)s+=`<line x1="${g/2+o.split*d}" y1="2" x2="${g/2+o.split*d}" y2="${H-2}" stroke="#1f1c2b" stroke-width="3" stroke-dasharray="6 5"/>`;
+  const box=o.box?`<rect x="2" y="2" width="${W-4}" height="${H-4}" rx="12" fill="none" stroke="#c9bfae" stroke-width="3"/>`:'';
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${box}${s}</svg>`;
+}
+const rep=(t,n)=>Array(n).fill(t);
+
+/* isometric cube stack from heights[y][x] */
+function iso(h,o={}){
+  const w=o.w||26,c=w*.866,s=w*.5,gap=o.gap||22,P=(x,y,z)=>[(x-y)*c,(x+y)*s-z*w],pts=a=>a.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ');
+  const pal=[['#8fd0ff','#3fa9f5','#1f7fc4'],['#ffe07a','#ffc21a','#d99a00'],['#ff9fbf','#ff3d7f','#c41f57'],['#9ff0be','#1fae5b','#13803f']];
+  let maxZ=0,cubes=[];h.forEach((row,y)=>row.forEach((v,x)=>{for(let z=0;z<v;z++)cubes.push([x,y,z]);maxZ=Math.max(maxZ,v)}));
+  let xs=[],ys=[];cubes.forEach(([x,y,z])=>[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]].forEach(([a,b,d])=>{const p=P(x+a,y+b,z+d);xs.push(p[0]);ys.push(p[1])}));
+  const mx=Math.min(...xs)-4,my=Math.min(...ys)-4-(o.room?maxZ*gap:0),W=Math.max(...xs)-mx+4,H=Math.max(...ys)-my+4;
+  let out='';
+  for(let z=0;z<maxZ;z++){
+    const f=o.layers?pal[z%4]:pal[0];
+    const g=cubes.filter(q=>q[2]===z).sort((a,b)=>a[0]+a[1]-b[0]-b[1]).map(([x,y])=>
+      `<polygon points="${pts([P(x,y,z+1),P(x+1,y,z+1),P(x+1,y+1,z+1),P(x,y+1,z+1)])}" fill="${f[0]}"/><polygon points="${pts([P(x,y+1,z+1),P(x+1,y+1,z+1),P(x+1,y+1,z),P(x,y+1,z)])}" fill="${f[1]}"/><polygon points="${pts([P(x+1,y,z+1),P(x+1,y+1,z+1),P(x+1,y+1,z),P(x+1,y,z)])}" fill="${f[2]}"/>`).join('');
+    out+=`<g class="layer" data-z="${z}" stroke="#1f1c2b" stroke-width="1.5" stroke-linejoin="round">${g}</g>`;
+  }
+  return `<svg class="iso" viewBox="${mx.toFixed(1)} ${my.toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}" width="${(W*(o.scale||1)).toFixed(0)}">${out}</svg>`;
+}
+const count=h=>h.flat().reduce((a,b)=>a+b,0);
+
+/* 3x3 turn shape */
+const SH=[[0,0,'orange'],[1,0,'blue'],[1,1,'blue'],[1,2,'orange'],[2,2,'blue']];
+const rot=(cells,k)=>cells.map(([x,y,c])=>{for(let i=0;i<k;i++)[x,y]=[2-y,x];return[x,y,c]});
+const flip=cells=>cells.map(([x,y,c])=>[2-x,y,c]);
+const tiles=(cells,u=30)=>`<svg viewBox="0 0 ${u*3+4} ${u*3+4}" width="${u*3+4}"><g transform="translate(2 2)"><rect width="${u*3}" height="${u*3}" fill="none" stroke="#e4dccd" stroke-width="2"/>${cells.map(([x,y,c])=>`<rect x="${x*u}" y="${y*u}" width="${u}" height="${u}" fill="${COL[c]}" stroke="#1f1c2b" stroke-width="2"/>`).join('')}</g></svg>`;
+
+/* paper with holes: holes [{c,r,k}] on the left half, cols 0..1 (1 = next to fold), rows 0..2 */
+const U=50;
+const holeSVG=(x,y,k,f='#1f1c2b')=>k==='c'?`<circle cx="${x}" cy="${y}" r="12" fill="${f}"/>`:`<rect x="${x-11}" y="${y-11}" width="22" height="22" fill="${f}"/>`;
+function sheet(holes,mode,u=1){ // mode: 'mirror' | 'copy' | 'half' | 'flipV'
+  let s=`<rect x="2" y="2" width="196" height="146" fill="#fff" stroke="#1f1c2b" stroke-width="3"/><line x1="100" y1="2" x2="100" y2="148" stroke="#1f1c2b" stroke-width="2" stroke-dasharray="6 5"/>`;
+  holes.forEach(({c,r,k})=>{const x=c*U+25,y=r*U+25;s+=holeSVG(x,y,k);
+    if(mode==='mirror')s+=holeSVG(200-x,y,k);if(mode==='copy')s+=holeSVG(x+100,y,k);if(mode==='flipV')s+=holeSVG(200-x,150-y,k);if(mode==='swap')s+=holeSVG(200-x,y,k==='c'?'s':'c')});
+  return `<svg viewBox="0 0 200 150" width="${200*u}">${s}</svg>`;
+}
+
+/* ---------- MCQ component ---------- */
+function mcq(el,q,onFirst){
+  el.innerHTML=`<div class="qhead"><span class="pts">${q.pts?q.pts+' points':'Try it'}</span><button class="say">Read to me</button></div>
+  <p class="qt readable">${wordsHTML(q.text)}</p>${q.fig?`<div class="qfig">${q.fig}</div>`:''}
+  <div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><b>${'ABCDE'[i]}</b><span>${o}</span></button>`).join('')}</div>
+  <div class="why" hidden><p class="readable">${wordsHTML(q.why)}</p><button class="say">Read why</button></div>`;
+  const qt=el.querySelector('.qt'),why=el.querySelector('.why');
+  el.querySelector('.qhead .say').onclick=()=>readOut(qt,q.text);
+  why.querySelector('.say').onclick=()=>readOut(why.querySelector('p'),q.why);
+  let first=true;
+  el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+    if(el.querySelector('.opt.ok'))return;
+    const i=+b.dataset.i,ok=i===q.ans;
+    if(first){first=false;onFirst&&onFirst(ok)}
+    if(ok){b.classList.add('ok');why.hidden=false;say('Yes! '+q.why);hopRoo()}
+    else{b.classList.add('no');b.disabled=true;say('Not this one. Try again.')}
+  });
+  if(q.done!==undefined&&q.done!==null){}
+}
+function hopRoo(){const b=document.querySelector('.brand svg');b.animate?.([{transform:'translateY(0)'},{transform:'translateY(-14px) rotate(-8deg)'},{transform:'translateY(0)'}],{duration:500,iterations:2})}
+
+/* ---------- SHAPE LAB ---------- */
+const st=$('#stage'),ct=$('#ctrls');
+const LABS=[
+{name:'Mirror',intro:'A mirror flips things left and right. The left side goes to the right side. Tap a word, then tap Mirror it.',
+ run(){let w='2027',on=false;
+  const draw=()=>{st.innerHTML=`<div class="mirror"><div class="mcard">${esc(w)}</div><div class="glass ${on?'flip':''}"><span>${esc(w)}</span></div></div>`};
+  ct.innerHTML=['2027','RAY','b d','MATH 5'].map(x=>`<button data-w="${x}">${x}</button>`).join('')+'<button class="go" id="mir">Mirror it</button>';
+  ct.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{w=b.dataset.w;on=false;draw();say(w.replace('b d','b and d'))});
+  $('#mir').onclick=()=>{on=!on;st.querySelector('.glass').classList.toggle('flip',on);if(on)say('In the mirror, it is flipped. The first one is now last.')};draw()},
+ q:{text:'Ray holds up a card with 2027 on it in front of a mirror. What does he see?',
+  opts:[`<span style="font:700 24px Fredoka">2027</span>`,`<span style="font:700 24px Fredoka">7202</span>`,`<span style="font:700 24px Fredoka;display:inline-block;transform:scaleY(-1)">2027</span>`,`<span style="font:700 24px Fredoka;display:inline-block;transform:scaleX(-1)">2027</span>`,`<span style="font:700 24px Fredoka">${'2027'.split('').map(c=>`<span style="display:inline-block;transform:scaleX(-1)">${c}</span>`).join('')}</span>`],
+  ans:3,why:'The mirror flips the whole card. The 2 at the start moves to the end, and every number faces the other way.'}},
+{name:'Fold and punch',intro:'The paper is folded in half. Tap the squares to punch holes. Then unfold it. Each hole gets a twin on the other side, like a mirror.',
+ run(){let holes=[{c:1,r:0,k:'c'}],open=false;
+ let anim=false;
+  const draw=()=>{let s=`<rect x="50" y="2" width="200" height="150" fill="#fff" stroke="#1f1c2b" stroke-width="3"/>`;
+   holes.forEach(({c,r,k})=>{s+=holeSVG(50+c*U+25,2+r*U+25,k,'#e9e4db')});
+   let f=`<rect x="150" y="2" width="100" height="150" fill="#fff8ec" stroke="#1f1c2b" stroke-width="3"/>`;holes.forEach(({c,r,k})=>{f+=holeSVG(250-(c*U+25),2+r*U+25,k,'#e9e4db')});
+   let hit='';if(!open)for(let r=0;r<3;r++)for(let c=0;c<2;c++)hit+=`<rect class="hc" data-c="${c}" data-r="${r}" x="${50+c*U}" y="${2+r*U}" width="${U}" height="${U}" fill="transparent" style="cursor:pointer"/>`;
+   st.innerHTML=`<svg viewBox="0 0 300 156" width="420"><rect x="50" y="2" width="${open?200:100}" height="150" fill="#fff" stroke="#1f1c2b" stroke-width="3"/>${holes.map(({c,r,k})=>holeSVG(50+c*U+25,2+r*U+25,k)).join('')}
+   <g class="fl" style="transform:scaleX(${(anim?!open:open)?1:-1})">${f.replace(/#e9e4db/g,'#1f1c2b')}</g><line x1="150" y1="2" x2="150" y2="152" stroke="#ff8a1f" stroke-width="3" stroke-dasharray="7 5"/>${hit}</svg>`;
+   st.querySelectorAll('.hc').forEach(h=>h.onclick=()=>{const c=+h.dataset.c,r=+h.dataset.r,i=holes.findIndex(o=>o.c===c&&o.r===r);
+     if(i<0)holes.push({c,r,k:'c'});else if(holes[i].k==='c')holes[i].k='s';else holes.splice(i,1);draw()});
+   if(anim){anim=false;const g=st.querySelector('.fl');void g.getBoundingClientRect();requestAnimationFrame(()=>requestAnimationFrame(()=>g.style.transform=`scaleX(${open?1:-1})`))}};
+  ct.innerHTML='<button class="go" id="unf">Unfold</button><button id="clr">Clear holes</button><span class="note">Tap a square: circle, then square, then empty.</span>';
+  $('#unf').onclick=()=>{open=!open;anim=true;$('#unf').textContent=open?'Fold again':'Unfold';draw();
+    if(open)say('Look! Every hole has a twin. The twins are the same distance from the fold.')};
+  $('#clr').onclick=()=>{holes=[];open=false;$('#unf').textContent='Unfold';draw()};draw()},
+ q:(()=>{const h=[{c:1,r:0,k:'c'},{c:0,r:2,k:'s'}];return{text:'A paper is folded in half. A round hole and a square hole are punched. What does the paper look like when it is unfolded?',
+  fig:`<svg viewBox="0 0 110 150" width="110"><rect x="2" y="2" width="100" height="146" fill="#fff" stroke="#1f1c2b" stroke-width="3"/><line x1="102" y1="2" x2="102" y2="148" stroke="#ff8a1f" stroke-width="3" stroke-dasharray="7 5"/>${holeSVG(75,25,'c')}${holeSVG(25,125,'s')}</svg>`,
+  opts:[sheet(h,'copy',.55),sheet(h,'swap',.55),sheet(h,'mirror',.55),sheet(h,'flipV',.55),sheet(h,'half',.55)],ans:2,
+  why:'Each hole gets a twin on the other side of the fold. The circle is next to the fold, so its twin is next to the fold too. The square is near the edge, so its twin is near the other edge.'}})()},
+{name:'Turn',intro:'Tap Turn to give the shape a quarter turn, like a clock hand going from 12 to 3. Four quarter turns bring it all the way back home.',
+ run(){let k=0;
+  st.innerHTML=`<div class="turnbox">${tiles(SH,56)}</div>`;
+  const draw=()=>{st.querySelector('.turnbox').style.transform=`rotate(${k*90}deg)`;$('#tn').textContent=`Turns: ${k}`};
+  ct.innerHTML='<button class="go" id="tr">Turn &#8635;</button><button id="tl">Turn back &#8634;</button><button id="t0">Reset</button><span class="big" id="tn">Turns: 0</span>';
+  $('#tr').onclick=()=>{k++;draw();say(k%4===0?'Four turns. Back home!':(k%4===2?'Two quarter turns make a half turn. Now it is upside down.':'Quarter turn.'))};
+  $('#tl').onclick=()=>{k--;draw()};$('#t0').onclick=()=>{k=0;draw()};draw()},
+ q:{text:'Alfred turns this shape a quarter turn to the right, two times. What does it look like now?',fig:tiles(SH,30),
+  opts:[tiles(rot(SH,1),22),tiles(flip(SH),22),tiles(rot(SH,3),22),tiles(SH,22),tiles(rot(SH,2),22)],ans:4,
+  why:'Two quarter turns make a half turn. A half turn puts the top at the bottom and the left on the right. The orange square at the top left ends at the bottom right.'}},
+{name:'Cube stacks',intro:'Some cubes hide under other cubes. Tap Take apart to lift the layers. Count each layer, then add them up.',
+ run(){const sets=[[[3,2,1],[2,1,1]],[[2,2],[2,1]],[[3,1,1],[1,1,0],[1,0,0]]];let i=0,ap=false;
+  const draw=()=>{const h=sets[i],mz=Math.max(...h.flat()),per=[...Array(mz)].map((_,z)=>h.flat().filter(v=>v>z).length);
+   st.innerHTML=iso(h,{w:40,layers:ap,room:true,gap:26})+`<p class="note" style="margin:8px 0 0">${ap?per.map((n,z)=>`Layer ${z+1}: ${n}`).join(' + ')+` = ${count(h)} cubes`:'How many cubes? Some are hiding.'}</p>`;
+   if(ap){void st.offsetWidth;requestAnimationFrame(()=>requestAnimationFrame(()=>st.querySelectorAll('.layer').forEach(g=>{g.style.transform=`translateY(${-g.dataset.z*26}px)`})))}};
+  ct.innerHTML='<button class="go" id="ap">Take apart</button><button id="nx">Next stack</button>';
+  $('#ap').onclick=()=>{ap=!ap;$('#ap').textContent=ap?'Put back':'Take apart';draw();if(ap){const h=sets[i];say(`Count each layer. Altogether there are ${count(h)} cubes.`)}};
+  $('#nx').onclick=()=>{i=(i+1)%sets.length;ap=false;$('#ap').textContent='Take apart';draw()};draw()},
+ q:{text:'How many cubes are in this stack? No cubes are missing underneath.',fig:iso([[2,2,1],[2,1,0]],{w:30}),opts:['5','6','7','8','9'],ans:3,
+  why:'Count the towers: 2, 2 and 1 at the back, 2 and 1 at the front. 2 + 2 + 1 + 2 + 1 = 8.'}},
+{name:'Cut the cake',intro:'Each cut makes one more strip. 3 cuts make 4 strips. Cut both ways and count the pieces.',
+ run(){let a=3,b=4;
+  const draw=()=>{const W=260,X=20,cells=[];let s=`<rect x="${X}" y="${X}" width="${W}" height="${W}" rx="10" fill="#ffd8e6" stroke="#1f1c2b" stroke-width="3"/>`;
+   for(let i=0;i<=a;i++)for(let j=0;j<=b;j++){const w=W/(a+1),h=W/(b+1);cells.push(`<text class="pop" style="animation-delay:${(j*(a+1)+i)*60}ms;transform-box:fill-box;transform-origin:center" x="${X+w*i+w/2}" y="${X+h*j+h/2+7}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${Math.min(20,w*.45)}" fill="#c41f57">${j*(a+1)+i+1}</text>`)}
+   for(let i=1;i<=a;i++)s+=`<line x1="${X+W*i/(a+1)}" y1="${X-8}" x2="${X+W*i/(a+1)}" y2="${X+W+8}" stroke="#3fa9f5" stroke-width="4" stroke-dasharray="9 6"/>`;
+   for(let j=1;j<=b;j++)s+=`<line x1="${X-8}" y1="${X+W*j/(b+1)}" x2="${X+W+8}" y2="${X+W*j/(b+1)}" stroke="#1fae5b" stroke-width="4" stroke-dasharray="9 6"/>`;
+   st.innerHTML=`<svg viewBox="0 0 300 300" width="320">${s}${cells.join('')}</svg>`;
+   $('#cres').textContent=`${a+1} × ${b+1} = ${(a+1)*(b+1)} pieces`};
+  ct.innerHTML='<button id="am">&minus;</button><span class="tag" style="color:#1f7fc4">Up-down cuts <b id="av"></b></span><button id="ap2">+</button><button id="bm">&minus;</button><span class="tag" style="color:#13803f">Side cuts <b id="bv"></b></span><button id="bp">+</button><span class="big" id="cres"></span>';
+  const upd=()=>{$('#av').textContent=a;$('#bv').textContent=b;draw()};
+  $('#am').onclick=()=>{a=Math.max(0,a-1);upd()};$('#ap2').onclick=()=>{a=Math.min(5,a+1);upd()};$('#bm').onclick=()=>{b=Math.max(0,b-1);upd()};$('#bp').onclick=()=>{b=Math.min(5,b+1);upd();say(`${b} cuts make ${b+1} strips.`)};upd()},
+ q:{text:'Grandpa cuts a square pizza with 2 cuts one way. Then he makes 3 cuts the other way. How many pieces are there?',
+  fig:`<svg viewBox="0 0 160 160" width="150"><rect x="10" y="10" width="140" height="140" rx="8" fill="#ffd27a" stroke="#1f1c2b" stroke-width="3"/>${[1,2].map(i=>`<line x1="${10+140*i/3}" y1="4" x2="${10+140*i/3}" y2="156" stroke="#1f1c2b" stroke-width="2.5" stroke-dasharray="6 5"/>`).join('')}${[1,2,3].map(j=>`<line x1="4" y1="${10+35*j}" x2="156" y2="${10+35*j}" stroke="#1f1c2b" stroke-width="2.5" stroke-dasharray="6 5"/>`).join('')}</svg>`,
+  opts:['5','6','10','12','15'],ans:3,why:'2 cuts make 3 strips. 3 cuts make 4 strips. 3 rows of 4 is 12 pieces.'}},
+{name:'Which is on top?',intro:'Cards are stacked. You can only lift a card if nothing is on top of it. Tap the cards from the top down.',
+ run(){const C=[{n:1,x:5,y:8,w:40,h:42,c:'#ff9fbf'},{n:2,x:30,y:34,w:40,h:42,c:'#8fd0ff'},{n:3,x:55,y:6,w:38,h:44,c:'#9ff0be'},{n:4,x:14,y:48,w:30,h:36,c:'#ffe07a'},{n:5,x:39,y:16,w:26,h:30,c:'#d4b8ff'}];let gone=[];
+  const ov=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
+  const draw=()=>{st.innerHTML=`<div class="cards">${C.map((k,i)=>`<div class="pc ${gone.includes(k.n)?'gone':''}" data-i="${i}" style="left:${k.x}%;top:${k.y}%;width:${k.w}%;height:${k.h}%;background:${k.c};z-index:${i+1}">${k.n}</div>`).join('')}</div>`;
+   $('#ord').textContent=gone.length?'Order: '+gone.join(', '):'Order: tap a card';
+   st.querySelectorAll('.pc').forEach(d=>d.onclick=()=>{const i=+d.dataset.i,k=C[i];
+     if(C.some((o,j)=>j>i&&!gone.includes(o.n)&&ov(o,k))){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake');say('Something is on top of it.')}
+     else{gone.push(k.n);d.classList.add('gone');$('#ord').textContent='Order: '+gone.join(', ');say(gone.length===5?'All done! Every card was free when you lifted it.':'Lifted '+k.n)}})};
+  ct.innerHTML='<button id="rs">Stack again</button><span class="big" id="ord"></span>';$('#rs').onclick=()=>{gone=[];draw()};draw()},
+ q:(()=>{const C=[{n:'S',x:4,y:8,w:44,h:50,c:'#ff9fbf'},{n:'Q',x:30,y:30,w:40,h:46,c:'#8fd0ff'},{n:'P',x:56,y:6,w:38,h:50,c:'#9ff0be'},{n:'R',x:44,y:44,w:40,h:44,c:'#ffe07a'}];
+  return{text:'Four cards are stacked on a table. They are lifted one by one from the top. In what order are they lifted?',
+   fig:`<div class="cards" style="width:min(100%,260px)">${C.map((k,i)=>`<div class="pc" style="cursor:default;left:${k.x}%;top:${k.y}%;width:${k.w}%;height:${k.h}%;background:${k.c};z-index:${i+1}">${k.n}</div>`).join('')}</div>`,
+   opts:['R, Q, P, S','P, R, Q, S','R, P, Q, S','S, Q, P, R','R, P, S, Q'],ans:2,
+   why:'Nothing covers R, so R goes first. Then P is free. Then Q. S is under all of them, so S is last.'}})()}
+];
+function showLab(i){S.lab=i;save();const L=LABS[i];
+  $('#labchips').innerHTML=LABS.map((l,j)=>`<button class="${j===i?'on':''}" data-j="${j}">${l.name}</button>`).join('');
+  $('#labchips').querySelectorAll('button').forEach(b=>b.onclick=()=>showLab(+b.dataset.j));
+  $('#labtitle').textContent=L.name;$('#labintro').innerHTML=wordsHTML(L.intro);
+  $('#labsay').onclick=()=>readOut($('#labintro'),L.intro);
+  L.run();mcq($('#labq'),L.q);
+}
+
+/* ---------- WORD CARDS ---------- */
+const R=c=>'c:'+c;
+const WORDS=[
+ ['between','The red ball is between the two blue balls.',grid([[R('blue'),R('red'),R('blue')]],{hi:['0,1']})],
+ ['left','The red ball is on the left.',grid([[R('red'),R('blue'),R('blue')]],{hi:['0,0']})],
+ ['right','The green ball is on the right.',grid([[R('blue'),R('blue'),R('green')]],{hi:['0,2']})],
+ ['left (what is left)','5 apples. 2 are eaten. 3 are left.',grid([['x:c:red','x:c:red',R('red'),R('red'),R('red')]],{hi:['0,2','0,3','0,4']})],
+ ['above','The star is above the square.',grid([['st:gold'],['s:blue']],{hi:['0,0']})],
+ ['below','The square is below the star.',grid([['st:gold'],['s:blue']],{hi:['1,0']})],
+ ['in front of','The line walks to the right. B is in front of A.',grid([['L:A:blue','L:B:pink','L:C:green']],{hi:['0,1']})],
+ ['behind','A is behind B.',grid([['L:A:blue','L:B:pink','L:C:green']],{hi:['0,0']})],
+ ['more','There are more red dots than blue dots.',grid([rep(R('red'),5),rep(R('blue'),3)],{hiRows:[0],r:11})],
+ ['fewer','There are fewer blue dots than red dots.',grid([rep(R('red'),5),rep(R('blue'),3)],{hiRows:[1],r:11})],
+ ['twice as many','4 stars are twice as many as 2 moons.',grid([rep('st:gold',4),rep('m:purple',2)],{r:12})],
+ ['half','Half of 6 is 3.',grid([rep(R('orange'),6)],{split:3,r:12})],
+ ['not','Pick the shapes that are not red.',grid([['x:c:red','s:blue','t:green','x:s:red']])],
+ ['only','This box has only triangles.',grid([['t:green','t:blue','t:gold']],{box:true})],
+ ['exactly','Exactly 3 stars are marked. Not 2, not 4.',grid([rep('st:gold',5)],{hi:['0,0','0,1','0,2'],r:13})],
+ ['at least','At least 3 means 3 or more.',grid([rep(R('blue'),2),rep(R('blue'),3),rep(R('blue'),5)],{hiRows:[1,2],r:9})],
+ ['in total','3 and 2 more is 5 in total.',grid([[R('red'),R('red'),R('red'),R('blue'),R('blue')]],{hiRows:[0],r:12})],
+ ['pair','Two socks that match make a pair.',grid([['s:blue','s:blue','_','s:red','s:red']],{r:13})],
+ ['missing','One ball is missing.',grid([[R('red'),R('blue'),'_',R('red'),R('blue')]],{hi:['0,2'],r:13})],
+ ['row and column','A row goes across. A column goes down.',grid([[R('gray'),R('gray'),R('gray')],[R('gray'),R('gray'),R('gray')],[R('gray'),R('gray'),R('gray')]],{hiRows:[0],r:10})]
+];
+$('#cardbox').innerHTML=WORDS.map((w,i)=>`<button class="wc" data-i="${i}"><strong>${esc(w[0])}</strong><div class="pic">${w[2]}</div><small>${esc(w[1])}</small></button>`).join('');
+$('#cardbox').querySelectorAll('.wc').forEach(b=>b.onclick=()=>{const w=WORDS[+b.dataset.i];say(w[0].replace(/\(.*\)/,'')+'. '+w[1])});
+
+/* ---------- CLUE HUNT ---------- */
+const box=(t)=>grid([t],{box:true,r:15,g:9});
+const HUNT=[
+ {t:'Which box has no circles and no stars?',c:['no'],o:[box([R('red'),'s:blue','t:green']),box(['s:blue','t:gold','s:green']),box(['st:gold','s:blue','t:red']),box([R('blue'),R('red'),'s:gold']),box(['t:green','st:purple','s:red'])],a:1,w:'Box B has only squares and triangles. No circles and no stars.'},
+ {t:'Which row has more red dots than blue dots?',c:['more','than'],o:[box([R('red'),R('red'),R('blue'),R('blue'),R('blue')]),box([R('red'),R('red'),R('red'),R('blue'),R('blue'),R('blue')]),box([R('blue'),R('red'),R('red'),R('red'),R('blue'),R('red')]),box([R('red'),R('blue'),R('blue'),R('blue'),R('blue')]),box([R('red'),R('blue'),R('red'),R('blue')])],a:2,w:'Row C has 4 red dots and 2 blue dots. 4 is more than 2.'},
+ {t:'Which picture shows Tom between Ann and Ben?',c:['between'],o:[box(['L:T:pink','L:A:blue','L:B:green']),box(['L:A:blue','L:B:green','L:T:pink']),box(['L:B:green','L:A:blue','L:T:pink']),box(['L:A:blue','L:T:pink','L:B:green']),box(['L:T:pink','L:B:green','L:A:blue'])],a:3,w:'In D, Tom is in the middle, with Ann on one side and Ben on the other.'},
+ {t:'Which group has exactly 3 stars?',c:['exactly'],o:[box(rep('st:gold',2)),box(rep('st:gold',4)),box(['st:gold','st:gold',R('blue'),'st:gold']),box(rep('st:gold',5)),box(['st:gold',R('blue'),R('blue')])],a:2,w:'Group C has 3 stars. The blue circle is not a star, so it does not count.'},
+ {t:'Which box has twice as many squares as circles?',c:['twice','as','many'],o:[box(['s:blue','s:blue',R('red'),R('red')]),box(['s:blue','s:blue','s:blue','s:blue',R('red'),R('red')]),box(['s:blue','s:blue','s:blue',R('red')]),box(['s:blue','s:blue',R('red'),R('red'),R('red'),R('red')]),box(['s:blue','s:blue','s:blue','s:blue','s:blue','s:blue',R('red'),R('red')])],a:1,w:'Box B has 4 squares and 2 circles. 2 and 2 make 4, so there are twice as many squares.'},
+ {t:'Which shelf has only triangles?',c:['only'],o:[box(['t:green','t:blue','s:gold']),box(['t:green',R('red'),'t:blue']),box(['s:gold','s:blue','s:green']),box(['t:green','st:gold','t:blue']),box(['t:green','t:blue','t:gold','t:pink'])],a:4,w:'Shelf E has nothing but triangles.'},
+ {t:'Mia has 7 apples. She gives away 3 apples. How many apples are left?',c:['gives','away','left'],o:['3','4','5','7','10'],a:1,w:'Gives away means take away. 7 take away 3 leaves 4.'},
+ {t:'Which row has fewer stars than moons?',c:['fewer','than'],o:[box(['st:gold','st:gold','st:gold','m:purple','m:purple']),box(['st:gold','st:gold','m:purple','m:purple']),box(['st:gold','m:purple','m:purple','m:purple']),box(['st:gold','st:gold','st:gold','st:gold','m:purple']),box(['st:gold','st:gold','st:gold','m:purple','m:purple','m:purple'])],a:2,w:'Row C has 1 star and 3 moons. 1 is fewer than 3.'},
+ {t:'Sam is the third kid from the left. Which kid is Sam?',c:['third','left'],fig:grid([['L:A:blue','L:B:pink','L:C:green','L:D:orange','L:E:purple']],{r:20}),o:['A','B','C','D','E'],a:2,w:'Start on the left and count: first A, second B, third C.'},
+ {t:'Which box does not have a red shape?',c:['not'],o:[box([R('red'),'s:blue']),box(['t:red',R('green')]),box(['s:blue','st:red']),box([R('green'),'t:red']),box(['s:blue',R('green')])],a:4,w:'Box E has blue and green. There is no red, so it does not have a red shape.'}
+];
+function showHunt(){
+  const i=S.hunt,H=HUNT[i],tx=$('#hunttext');
+  $('#huntn').textContent=`Clue ${i+1} of ${HUNT.length}`;
+  tx.innerHTML=wordsHTML(H.t);
+  const sp=[...tx.querySelectorAll('.w')],need=sp.filter(s=>H.c.includes(clean(s.textContent)));
+  const left=()=>need.filter(s=>!s.classList.contains('found')).length;
+  const upd=()=>{const n=left();$('#huntneed').textContent=n?`Find ${n} clue word${n>1?'s':''}.`:'You found every clue! Now pick the answer.';$('#huntopts').hidden=n>0};
+  sp.forEach(s=>s.onclick=()=>{const w=s.textContent.replace(/[^\w'-]/g,'');
+    if(need.includes(s)&&!s.classList.contains('found')){s.classList.add('found');S.found[clean(w)]=1;save();listFound();say(w+'. Good clue!');upd()}else say(w)});
+  $('#huntsay').onclick=()=>readOut(tx,H.t);
+  const o=$('#huntopts');o.innerHTML='';const q={text:'',opts:H.o,ans:H.a,why:H.w,fig:H.fig};
+  mcq(o,q);o.querySelector('.qhead').remove();o.querySelector('.qt').remove();upd();
+}
+function listFound(){const k=Object.keys(S.found);$('#foundlist').innerHTML=k.length?k.map(w=>`<span class="tag">${esc(w)}</span>`).join(''):'<span class="note">None yet.</span>'}
+$('#huntprev').onclick=()=>{S.hunt=(S.hunt+HUNT.length-1)%HUNT.length;save();showHunt()};
+$('#huntnext').onclick=()=>{S.hunt=(S.hunt+1)%HUNT.length;save();showHunt()};
+$('#tabhunt').onclick=()=>{$('#huntbox').hidden=false;$('#cardbox').hidden=true;$('#tabhunt').classList.add('on');$('#tabcards').classList.remove('on')};
+$('#tabcards').onclick=()=>{$('#huntbox').hidden=true;$('#cardbox').hidden=false;$('#tabcards').classList.add('on');$('#tabhunt').classList.remove('on')};
+
+/* ---------- PRACTICE ---------- */
+const big=t=>`<span class="sym" style="font:700 26px Fredoka,sans-serif">${t}</span>`;
+const word=(t,tf)=>`<span style="font:700 26px Fredoka,sans-serif;display:inline-block;transform:${tf}">${t}</span>`;
+const triFig=(()=>{let s='';const T=[[40,40,0,'green'],[150,95,180,'blue'],[250,45,30,'orange'],[330,100,-20,'pink']],C=[[95,100,'gold'],[200,40,'blue'],[290,105,'green']],Q=[[120,40,'red'],[230,100,'purple']];
+  T.forEach(([x,y,a,c])=>s+=`<g transform="rotate(${a} ${x} ${y})">${shape('t',x,y,24,c)}</g>`);C.forEach(([x,y,c])=>s+=shape('c',x,y,20,c));Q.forEach(([x,y,c])=>s+=`<g transform="rotate(15 ${x} ${y})">${shape('s',x,y,20,c)}</g>`);s+=shape('st',370,45,24,'gold');
+  return `<svg viewBox="0 0 400 140" width="400">${s}</svg>`})();
+const codeFig=`<table style="border-collapse:collapse;font:700 24px Fredoka,sans-serif;text-align:center">${[['R','A','T','M','Y'],['★','●','▲','■','◆']].map(r=>`<tr>${r.map(c=>`<td class="sym" style="border:2px solid #1f1c2b;padding:6px 14px">${c}</td>`).join('')}</tr>`).join('')}</table>`;
+const PQ=[
+ {pts:3,cat:'Counting',text:'How many triangles are in the picture?',fig:triFig,opts:['3','4','5','6','7'],ans:1,why:'Point to each triangle and count: one green, one blue that is upside down, one orange, one pink. That is 4. The star has points, but it is not a triangle.',tip:'Touch each shape with your finger as you count, so you never count one twice.'},
+ {pts:3,cat:'Shapes and space',text:'Ray holds a card that says RAY 5 in front of a mirror. What does he see?',opts:[word('RAY 5','none'),word('5 YAR','none'),word('RAY 5','scaleY(-1)'),`<span style="font:700 26px Fredoka">${'RAY 5'.split('').map(c=>`<span style="display:inline-block;transform:scaleX(-1)">${c===' '?'&nbsp;':c}</span>`).join('')}</span>`,word('RAY 5','scaleX(-1)')],ans:4,why:'A mirror flips the whole card. The 5 moves to the left side and every letter faces the other way.',tip:'In a mirror, left and right swap. The first letter becomes the last one, and it is backwards.'},
+ {pts:3,cat:'Position and time',text:'There are 9 kids in a line. Ray is 4th from the front. How many kids are behind Ray?',opts:['3','4','5','6','9'],ans:2,why:'Ray and the 3 kids in front of him make 4. 9 take away 4 leaves 5 kids behind him.',tip:'Draw the line as little circles. Mark the kid you are asked about, then count.'},
+ {pts:3,cat:'Word problems',text:'Ann has 8 stickers. She gives away 3. Then she gets 2 more. How many stickers does she have now?',opts:['4','5','6','7','8'],ans:3,why:'8 take away 3 is 5. 5 and 2 more is 7.',tip:'Gives away means take away. Gets more means add. Do one step at a time.'},
+ {pts:3,cat:'Logic',text:'Which box has more triangles than squares, and no circles?',opts:[box(['t:green','t:blue','s:gold',R('red')]),box(['t:green','s:gold','s:blue']),box(['t:green','t:blue','t:pink','s:gold']),box(['t:green','s:gold']),box(['t:green','t:blue',R('red'),'s:gold'])],ans:2,why:'Box C has 3 triangles and 1 square, and no circles. A and E have a circle. B and D do not have more triangles.',tip:'Check one clue at a time. Cross out every box that breaks a clue.'},
+ {pts:4,cat:'Counting',text:'Grandpa cuts a square pizza with 2 cuts one way and 3 cuts the other way. How many pieces are there?',fig:LABS[4].q.fig,opts:['5','6','10','12','15'],ans:3,why:'2 cuts make 3 strips. 3 cuts make 4 strips. 3 rows of 4 is 12.',tip:'Cuts plus one gives the strips. Then count rows of pieces.'},
+ {pts:4,cat:'Shapes and space',text:'How many cubes are in this stack? Nothing is missing underneath.',fig:iso([[3,2,1],[2,1,1]],{w:34}),opts:['8','9','10','11','12'],ans:2,why:'Count each tower. Back row: 3, 2 and 1. Front row: 2, 1 and 1. 3 + 2 + 1 + 2 + 1 + 1 = 10.',tip:'Count towers, not faces. A tall tower has cubes hiding under the top one.'},
+ {pts:4,cat:'Word problems',text:'A puppy and a cat weigh 9 kilograms together. Two puppies and the same cat weigh 13 kilograms. How much does one puppy weigh?',opts:['4 kg','5 kg','6 kg','8 kg','9 kg'],ans:0,why:'The second scale has one more puppy. 13 take away 9 is 4, so one puppy weighs 4 kilograms.',tip:'Compare the two pictures. What is different? That difference tells you the answer.'},
+ {pts:4,cat:'Patterns and codes',text:'In a secret code each letter is a shape. How do you write TRAY?',fig:codeFig,opts:[big('▲●★◆'),big('▲★●◆'),big('★▲●◆'),big('▲★◆●'),big('■★●◆')],ans:1,why:'T is a triangle, R is a star, A is a circle, Y is a diamond.',tip:'Change one letter at a time and check it in the table.'},
+ {pts:4,cat:'Shapes and space',text:'This shape makes a half turn. Which picture shows it after the turn?',fig:tiles(SH,30),opts:[tiles(SH,22),tiles(rot(SH,1),22),tiles(flip(SH),22),tiles(rot(SH,2),22),tiles(rot(SH,3),22)],ans:3,why:'A half turn is two quarter turns. The top goes to the bottom and the left goes to the right.',tip:'Follow one special square, like the orange corner, and see where it goes.'},
+ {pts:5,cat:'Logic',text:'A kangaroo mom has 7 joeys. Kip is a boy and Lulu is a girl. Kip has as many brothers as sisters. How many sisters does Lulu have?',opts:['1','2','3','4','5'],ans:1,why:'Try 4 boys and 3 girls. Kip has 3 brothers and 3 sisters, the same. Lulu does not count herself, so she has 2 sisters.',tip:'A child is not their own brother or sister. Try a guess and check it.'},
+ {pts:5,cat:'Word problems',text:'Birds sit on two wires. 5 birds fly from the top wire to the bottom wire. Then 2 birds fly back up. Now each wire has 6 birds. How many birds were on the top wire at first?',opts:['7','8','9','10','11'],ans:2,why:'Go backwards. The top wire has 6. Before 2 came back it had 4. Before 5 flew away it had 9.',tip:'Work backwards from the end. Undo each step.'},
+ {pts:5,cat:'Logic',text:'A bag has 4 red, 3 blue and 2 green balls. Ray takes balls without looking. How many must he take to be sure he gets a green ball?',opts:['4','6','7','8','9'],ans:3,why:'Unlucky Ray could take all 4 red and all 3 blue first. That is 7. The next one, number 8, must be green.',tip:'To be sure, think about the unluckiest way it can go.'},
+ {pts:5,cat:'Patterns and codes',text:'The cards 1, 2, 3, 4 and 6 go into two boxes. Both boxes have the same sum. Which card must be in the box with the 6?',fig:grid([['L:1:blue','L:2:blue','L:3:blue','L:4:blue','L:6:blue']],{r:20}),opts:['1','2','3','4','1 and 3'],ans:1,why:'All the cards add up to 16, so each box adds to 8. 6 needs 2 more to make 8. The other box is 1, 3 and 4.',tip:'Add all the numbers, then split the total in half.'},
+ {pts:5,cat:'Position and time',text:'If the day after tomorrow is Saturday, what day was yesterday?',opts:['Monday','Tuesday','Wednesday','Thursday','Friday'],ans:2,why:'Day after tomorrow is Saturday, so tomorrow is Friday and today is Thursday. Yesterday was Wednesday.',tip:'Write the days in a row and walk back one step at a time.'}
+];
+let cur=0;
+const CATS=['Counting','Shapes and space','Logic','Word problems','Patterns and codes','Position and time'];
+function score(){let p=0;PQ.forEach((q,i)=>{if(S.ans[i]===true)p+=q.pts});$('#score').textContent=`${p} / 60 points`}
+function nums(){$('#qnums').innerHTML=PQ.map((q,i)=>`<button class="${i===cur?'cur':''} ${S.ans[i]===true?'r':S.ans[i]===false?'x':''}" data-i="${i}" aria-label="Question ${i+1}">${i+1}</button>`).join('');
+  $('#qnums').querySelectorAll('button').forEach(b=>b.onclick=()=>{cur=+b.dataset.i;showQ()})}
+function showQ(){const q=PQ[cur];nums();score();
+  mcq($('#pq'),q,ok=>{if(S.ans[cur]===undefined){S.ans[cur]=ok;save();nums();score();prog()}});
+  $('#pq .pts').textContent=`Question ${cur+1} · ${q.pts} points`;
+  $('#tip').innerHTML=wordsHTML(q.tip)}
+$('#pnext').onclick=()=>{cur=(cur+1)%PQ.length;showQ()};
+$('#pprev').onclick=()=>{cur=(cur+PQ.length-1)%PQ.length;showQ()};
+$('#preset').onclick=()=>{S.ans={};save();cur=0;showQ();prog()};
+
+function prog(){
+  $('#prog').innerHTML=CATS.map(c=>{const ids=PQ.map((q,i)=>q.cat===c?i:-1).filter(i=>i>=0),t=ids.filter(i=>S.ans[i]!==undefined).length,r=ids.filter(i=>S.ans[i]===true).length;
+    return `<div class="bar"><span>${c}</span><i><b style="width:${t?r/ids.length*100:0}%"></b></i><span>${r} / ${ids.length}</span></div>`}).join('');
+}
+
+/* ---------- routing ---------- */
+const VIEWS=['home','shape-lab','word-detective','practice'];
+let built={};
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  if(syn)syn.cancel();
+  if(v==='shape-lab'&&!built.lab){built.lab=1;showLab(S.lab||0)}
+  if(v==='word-detective'&&!built.w){built.w=1;showHunt();listFound()}
+  if(v==='practice'&&!built.p){built.p=1;showQ()}
+  if(v==='home')prog();
+  window.scrollTo(0,0);
+}
+const now=new Date(),day=new Date(2027,2,18),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const dd=Math.round((day-today)/864e5);$('#days').textContent=dd>0?dd:'Today!';if(dd<=0)$('#daysl').textContent='Contest day is here. Good luck!';
+window.addEventListener('hashchange',route);
+const start=d=>{if(d&&typeof d==='object'&&d.ans)S=Object.assign(S,d);route()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
