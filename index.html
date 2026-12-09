@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kangaroo Math Lab</title>
 <meta name="claude:search" content="An interactive practice app for young children preparing for the Math Kangaroo contest at the grade 1 and 2 level. Children play with animated shape labs (mirror, folding paper, turning shapes, cube stacks, cutting cake, stacked cards), learn key English question words with read-aloud, and answer contest-style multiple-choice questions worth 3, 4 or 5 points. Bright, touch-friendly, tablet-first, like a math olympiad workbook turned into a game.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kangaroo Math">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ff8a1f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -876,6 +884,7 @@ function route(){let h=location.hash.slice(1);if(h==='shape-lab')h='learn';const
 const now=new Date(),day=new Date(2027,2,18),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
 const dd=Math.round((day-today)/864e5);$('#days').textContent=dd>0?dd:'Today!';if(dd<=0)$('#daysl').textContent='Contest day is here. Good luck!';
 window.addEventListener('hashchange',route);
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname))navigator.serviceWorker.register('sw.js').catch(()=>{});
 const start=d=>{if(d&&typeof d==='object'&&d.ans)S=Object.assign(S,d);route()};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
 }
