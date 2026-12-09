@@ -323,10 +323,18 @@ const syn=window.speechSynthesis;let voice=null;
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* debug: add ?debug to the address to see what the speech engine does */
 const DBG=/[?&]debug/.test(location.search);let dbgEl=null;
-function dbgBtns(){const d=document.createElement('div');d.style.cssText='position:fixed;right:6px;bottom:6px;z-index:100;display:flex;gap:6px';
-  d.innerHTML='<button id="dbeep" style="background:#0f0;color:#000">Beep</button><button id="dhello" style="background:#0f0;color:#000">Say hello</button>';document.body.appendChild(d);
+function dbgBtns(){const d=document.createElement('div');d.style.cssText='position:fixed;right:6px;bottom:6px;z-index:100;display:flex;flex-wrap:wrap;gap:6px;max-width:300px;justify-content:flex-end';
+  d.innerHTML='<button id="dbeep" style="background:#0f0;color:#000">Beep</button><button id="dhello" style="background:#0f0;color:#000">1 hello</button>';document.body.appendChild(d);
   $('#dbeep').onclick=()=>{try{const C=new (window.AudioContext||window.webkitAudioContext)(),o=C.createOscillator(),g=C.createGain();o.frequency.value=660;g.gain.value=.3;o.connect(g).connect(C.destination);o.start();o.stop(C.currentTime+.5);dlog('beep, audio context '+C.state)}catch(e){dlog('beep failed '+e.message)}};
-  $('#dhello').onclick=()=>{syn.cancel();const u=new SpeechSynthesisUtterance('Hello Ray');u.lang='en-US';u.volume=1;u.onstart=()=>dlog('hello start');u.onend=()=>dlog('hello end');u.onerror=e=>dlog('hello error '+e.error);syn.speak(u);dlog('hello called')}}
+  const hello=(tag,mode,vf)=>{try{if(navigator.audioSession&&mode)navigator.audioSession.type=mode}catch(e){}syn.cancel();const u=new SpeechSynthesisUtterance('Hello Ray');u.lang='en-US';u.volume=1;
+    if(vf){const v=syn.getVoices().filter(vf);if(v[0])u.voice=v[0];dlog(tag+' voice '+(v[0]?v[0].name+' '+v[0].lang+(v[0].localService?' local':''):'none'))}
+    u.onstart=()=>dlog(tag+' start');u.onend=()=>dlog(tag+' end');u.onerror=e=>dlog(tag+' error '+e.error);syn.speak(u);dlog(tag+' called, session '+(navigator.audioSession?navigator.audioSession.type:'n/a'))};
+  $('#dhello').onclick=()=>hello('1',null);
+  const add=(id,label,f)=>{const b=document.createElement('button');b.textContent=label;b.style.cssText='background:#0f0;color:#000';b.onclick=f;d.appendChild(b)};
+  add('d2','2 auto',()=>hello('2','auto'));add('d3','3 ambient',()=>hello('3','ambient'));
+  add('d4','4 Samantha',()=>hello('4','auto',v=>/Samantha/.test(v.name)));add('d5','5 any English',()=>hello('5','auto',v=>/^en/i.test(v.lang)&&v.localService));
+  add('d6','6 Chinese',()=>{try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch(e){}syn.cancel();const u=new SpeechSynthesisUtterance('你好');u.lang='zh-CN';u.onstart=()=>dlog('6 start');u.onend=()=>dlog('6 end');syn.speak(u);dlog('6 called')});
+  dlog('en voices: '+syn.getVoices().filter(v=>/^en/i.test(v.lang)).slice(0,8).map(v=>v.name).join(', '))}
 const dlog=m=>{if(!DBG)return;if(!dbgEl){dbgBtns();dbgEl=document.createElement('pre');dbgEl.style.cssText='position:fixed;left:6px;bottom:6px;z-index:99;max-width:94vw;max-height:40vh;overflow:auto;background:#000c;color:#0f0;font:12px monospace;padding:8px;border-radius:8px;margin:0;white-space:pre-wrap';document.body.appendChild(dbgEl)}dbgEl.textContent+=new Date().toLocaleTimeString()+' '+m+'\n';dbgEl.scrollTop=1e9};
 /* on iPad the default voice is the safest: a named voice may be listed but not downloaded, and then it is silent */
 const pick=()=>{const v=syn?syn.getVoices():[];voice=IOS?null:(v.find(x=>/en[-_]US/i.test(x.lang)&&/Samantha|Allison|Google US|Aria|Jenny/i.test(x.name))||v.find(x=>/en[-_]US/i.test(x.lang))||null);dlog(`voices ${v.length}, using ${voice?voice.name:'default en-US'}`)};
