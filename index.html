@@ -70,7 +70,8 @@ button:active{transform:translateY(2px);box-shadow:none}
 .d3{background:light-dark(#dcf5e6,#17301f)}
 .sync{margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px;color:var(--soft)}
 .sync .dot{width:10px;height:10px;border-radius:50%;background:#c9bfae;display:inline-block}.sync .dot.on{background:var(--ok)}
-.syncbox{text-align:left}.syncbox h2{margin-top:0}.qrbox{background:#fff;border-radius:14px;padding:8px;width:min(240px,70vw);margin:10px auto}.qrbox svg{display:block;width:100%;height:auto}
+.syncbox{text-align:left}.syncbox h2{margin-top:0}.grown{margin-top:14px;border-top:2px solid var(--line);padding-top:8px}.grown summary{cursor:pointer;font:600 16px Fredoka,sans-serif;color:var(--soft)}.grown input{text-transform:uppercase}
+.qrbox{background:#fff;border-radius:14px;padding:8px;width:min(240px,70vw);margin:10px auto}.qrbox svg{display:block;width:100%;height:auto}
 .scanbox{border-radius:14px;overflow:hidden;background:#000;width:min(360px,80vw);margin:8px auto;aspect-ratio:1}.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
 .code{font:700 21px Fredoka,monospace;letter-spacing:.04em;white-space:nowrap;overflow-x:auto;background:#fff;color:#1f1c2b;border-radius:14px;padding:10px 14px;text-align:center;margin:10px 0;user-select:all}
 .syncbox input{font:600 20px Fredoka,monospace;width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:2px solid #c9bfae;text-transform:uppercase;margin:8px 0}
@@ -492,7 +493,7 @@ const badge=i=>`<svg viewBox="0 0 120 132"><path d="M42 90L30 130L47 121L58 131L
 const dkey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 /* other devices' progress (filled by sync); this device only ever writes its own S */
 let OTH={};try{OTH=JSON.parse(localStorage.getItem('mkOth')||'{}')||{}}catch(e){}
-const ALL=()=>[S,...Object.values(OTH).map(mig)];
+const ALL=()=>[S,...Object.values(OTH).map(mig).filter(x=>(x.rz||0)>=(S.rz||0))];
 const dayDone=k=>{const u=new Set();ALL().forEach(x=>(x.days?.[k]?.done||[]).forEach(i=>u.add(i)));return u};
 const dayStars=k=>Math.min(5,Math.floor(dayDone(k).size/10));
 const totalStars=()=>{const ks=new Set();ALL().forEach(x=>Object.keys(x.days||{}).forEach(k=>ks.add(k)));let t=0;ks.forEach(k=>t+=dayStars(k));return t};
@@ -1112,7 +1113,13 @@ const normCode=t=>{let c=String(t).toUpperCase().replace(/[^0-9A-Z]/g,'');if(!c.
 async function syncPull(fam=FAM){const r=await fetch(`${FB}/families/${fam}/devices?pageSize=50&key=${FK}`);if(!r.ok)throw new Error('pull '+r.status);const j=await r.json(),o={};
   (j.documents||[]).forEach(d=>{const id=d.name.split('/').pop();if(id===DEV)return;try{o[id]=JSON.parse(d.fields.s.stringValue)}catch(e){}});return o}
 async function syncPut(fam=FAM){const r=await fetch(`${FB}/families/${fam}/devices/${DEV}?key=${FK}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:{s:{stringValue:JSON.stringify(S)},t:{integerValue:String(Date.now())}}})});if(!r.ok)throw new Error('push '+r.status)}
-async function syncNow(){if(!FAM||!navigator.onLine)return;try{await syncPut();OTH=await syncPull();LS('mkOth',JSON.stringify(OTH));lastSync=Date.now();LS('mkSyncAt',String(lastSync));syncErr=false;S.stars=totalStars()}catch(e){syncErr=true}refreshAfterSync()}
+/* reset: clears progress (keeps voice speed and settings). S.rz marks when; other iPads see a newer rz and clear too */
+const PROG=()=>({ans:{},days:{},stars:0,stat:{},kind:{},rq:[],qn:0,hunt:0});
+function wipe(rz){LS('mkBak',JSON.stringify(S));Object.assign(S,PROG(),{rz});save();cur=0;if(built.p)showQ();if(built.w)try{showHunt()}catch(e){}refreshAfterSync()}
+/* undo: put back this iPad's backup; uz tells the other iPads to put back theirs too */
+function undoWipe(push=true){const b=JSON.parse(localStorage.getItem('mkBak')||'null'),rz=S.rz||0;if(b)Object.assign(S,b);S.rz=rz;S.uz=rz;localStorage.removeItem('mkBak');save();cur=0;if(built.p)showQ();if(built.w)try{showHunt()}catch(e){}refreshAfterSync();if(push)syncNow()}
+async function syncNow(){if(!FAM||!navigator.onLine)return;try{await syncPut();OTH=await syncPull();const rzm=Math.max(0,...Object.values(OTH).map(x=>x.rz||0));if(rzm>(S.rz||0)){wipe(rzm);await syncPut()}
+    else if(S.rz&&S.uz!==S.rz&&Object.values(OTH).some(x=>x.uz===S.rz)){undoWipe(false);await syncPut()}LS('mkOth',JSON.stringify(OTH));lastSync=Date.now();LS('mkSyncAt',String(lastSync));syncErr=false;S.stars=totalStars()}catch(e){syncErr=true}refreshAfterSync()}
 function syncPush(){try{if(!FAM)return}catch(e){return}clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
 function refreshAfterSync(){pill();if($('#v-home').classList.contains('on')){prog();shelf()}syncBar()}
 const ago=t=>{if(!t)return 'not yet';const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
@@ -1126,6 +1133,10 @@ async function doJoin(raw,M){const rc=normCode(raw),oc=rc?null:ownCode(raw);
     if(rc&&!Object.keys(o).length){M.className='err';M.textContent='No iPad uses this code yet. Check the code, or make a new one.';return}
     setFam(id,rc||raw.trim());OTH=o;LS('mkOth',JSON.stringify(o));await syncNow();syncDialog('joined')}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}}
 function codeFrom(t){t=String(t).trim();const m=/[#&?]join=([^&]+)/.exec(t);return m?decodeURIComponent(m[1]):t}
+function grownWire(){const i=$('#rzin'),g=$('#rzgo');i.oninput=()=>g.disabled=i.value.trim().toUpperCase()!=='RESET';
+  g.onclick=()=>{if(i.value.trim().toUpperCase()!=='RESET')return;wipe(Date.now());syncNow();i.value='';g.disabled=true;$('#rzmsg').textContent='Done. Everything starts again from 0.';
+    if(!$('#rzun')){g.insertAdjacentHTML('afterend','<button id="rzun">Undo last reset</button>');$('#rzun').onclick=un}};
+  const un=()=>{undoWipe();$('#rzmsg').textContent='The old progress is back.';$('#rzun').remove()};if($('#rzun'))$('#rzun').onclick=un}
 function syncDialog(view){const B=$('#syncbody');$('#syncdlg').hidden=false;camStop();
   if(view==='scan'){B.innerHTML=`<p>Point the camera at the QR code on the other iPad.</p><div class="scanbox"><video id="svid" playsinline muted autoplay></video></div><div class="row"><button id="sback">Back</button></div><p id="smsg" class="note">Starting the camera...</p>`;
     $('#sback').onclick=()=>syncDialog(FAM?undefined:'join');const M=$('#smsg'),V=$('#svid'),C=document.createElement('canvas'),X=C.getContext('2d',{willReadFrequently:true});
@@ -1134,14 +1145,14 @@ function syncDialog(view){const B=$('#syncbody');$('#syncdlg').hidden=false;camS
         const r=jsQR(X.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(r&&r.data){camStop();say('Got it!');B.innerHTML='<p id="smsg" class="note"></p>';doJoin(codeFrom(r.data),$('#smsg'));return}}requestAnimationFrame(tick)};tick()}
      catch(e){camStop();syncDialog('join');const m=$('#smsg');m.className='err';m.textContent='The camera did not start here. Type the family code instead.'}})();return}
   if(view==='joined'){B.innerHTML=`<p class="ok">This iPad is now synced. Stars and practice from both iPads are added together.</p><div class="row"><button class="go" id="sdone">Done</button></div>`;$('#sdone').onclick=()=>{$('#syncdlg').hidden=true};return}
-  if(FAM&&view!=='join'){B.innerHTML=`<p>This iPad syncs with the family code:</p><div class="code">${esc(FAMLBL)}</div><div class="qrbox" id="sqr"></div><p>To add another iPad: open Kangaroo Math there, tap <b>Sync between iPads</b>, then <b>Scan a QR code</b> and point it at this code. You can also type the code.</p><div class="row"><button class="go" id="snow">Sync now</button><button id="soff">Stop syncing on this iPad</button></div><p class="note" id="smsg"></p>`;
+  if(FAM&&view!=='join'){B.innerHTML=`<p>This iPad syncs with the family code:</p><div class="code">${esc(FAMLBL)}</div><div class="qrbox" id="sqr"></div><p>To add another iPad: open Kangaroo Math there, tap <b>Sync between iPads</b>, then <b>Scan a QR code</b> and point it at this code. You can also type the code.</p><div class="row"><button class="go" id="snow">Sync now</button><button id="soff">Stop syncing on this iPad</button></div><p class="note" id="smsg"></p><details class="grown"><summary>For grown-ups</summary><p>Reset clears all stars, badges and practice${FAM?' on every synced iPad':''}. Voice speed stays. Type <b>RESET</b> to turn on the button.</p><input id="rzin" placeholder="type RESET" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button id="rzgo" disabled>Reset progress</button>${localStorage.getItem('mkBak')?'<button id="rzun">Undo last reset</button>':''}</div><p class="note" id="rzmsg"></p></details>`;grownWire();
     loadJS('lib/qrcode.js').then(()=>{const q=qrcode(0,'M');q.addData(joinURL());q.make();$('#sqr').innerHTML=q.createSvgTag({cellSize:6,margin:2,scalable:true})}).catch(()=>{});
     $('#snow').onclick=async()=>{$('#smsg').textContent='Syncing...';await syncNow();$('#smsg').textContent=syncErr?'Could not reach the internet. It will try again later.':'Done. '+Object.keys(OTH).length+' other device(s).'};
     $('#soff').onclick=()=>{FAM=null;FAMLBL='';LS('mkFam',null);LS('mkFamLbl',null);OTH={};LS('mkOth',null);refreshAfterSync();syncDialog()};return}
   if(view==='join'||view&&view.pre){B.innerHTML=`<p>Type the family code from the other iPad. You can also make up your own code with at least 8 letters or numbers. Use the same code on every iPad.</p><input id="sin" placeholder="family code" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button class="go" id="sjoin">Join</button><button class="go" id="sscan2">Scan a QR code</button><button id="sback">Back</button></div><p id="smsg"></p>`;
     $('#sback').onclick=()=>syncDialog();$('#sscan2').onclick=()=>syncDialog('scan');if(view.pre){$('#sin').value=view.pre}
     $('#sjoin').onclick=()=>doJoin($('#sin').value,$('#smsg'));return}
-  B.innerHTML=`<p>Sync keeps stars, badges and practice the same on every iPad. Each iPad keeps working without internet and catches up later.</p><div class="row"><button class="go" id="smake">Make a family code</button><button class="go" id="sscan">Scan a QR code</button><button class="go" id="senter">Enter a code</button></div><p class="note">Make a code on the first iPad, or choose Enter a code and type your own. Use the same code on every iPad. No name or email is saved.</p><p id="smsg"></p>`;
+  B.innerHTML=`<p>Sync keeps stars, badges and practice the same on every iPad. Each iPad keeps working without internet and catches up later.</p><div class="row"><button class="go" id="smake">Make a family code</button><button class="go" id="sscan">Scan a QR code</button><button class="go" id="senter">Enter a code</button></div><p class="note">Make a code on the first iPad, or choose Enter a code and type your own. Use the same code on every iPad. No name or email is saved.</p><p id="smsg"></p><details class="grown"><summary>For grown-ups</summary><p>Reset clears all stars, badges and practice${FAM?' on every synced iPad':''}. Voice speed stays. Type <b>RESET</b> to turn on the button.</p><input id="rzin" placeholder="type RESET" autocomplete="off" autocapitalize="characters" spellcheck="false"><div class="row"><button id="rzgo" disabled>Reset progress</button>${localStorage.getItem('mkBak')?'<button id="rzun">Undo last reset</button>':''}</div><p class="note" id="rzmsg"></p></details>`;grownWire();
   $('#senter').onclick=()=>syncDialog('join');$('#sscan').onclick=()=>syncDialog('scan');
   $('#smake').onclick=async()=>{const c=newCode(),M=$('#smsg');M.className='note';M.textContent='Making the code...';try{await syncPut(c);setFam(c,c);await syncNow();syncDialog()}catch(e){M.className='err';M.textContent='Could not reach the internet. Try again when you are online.'}}}
 $('#syncclose').onclick=()=>{camStop();$('#syncdlg').hidden=true};
